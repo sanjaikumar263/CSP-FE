@@ -574,3 +574,19 @@
     padding: 14px 18px 18px;
   }
 }
+
+/* Auth required notice in drawer */
+.drawer-auth-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px dashed rgba(212, 175, 55, 0.45);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: #0a305d;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}

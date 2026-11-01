@@ -4,6 +4,7 @@ import Footer from '../components/Footer';
 import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import './CartPage.css';
 
 const FREE_SHIPPING_THRESHOLD = 150;
@@ -18,6 +19,7 @@ export default function CartPage() {
     removeFromCart,
     clearCart
   } = useCart();
+  const { isAuthenticated } = useAuth();
 
   const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
@@ -273,12 +275,34 @@ export default function CartPage() {
                     </div>
                   </div>
 
+                  {!isAuthenticated && (
+                    <div className="cart-auth-notice-box">
+                      <div className="auth-notice-header">
+                        <span className="notice-lock-icon">🔒</span>
+                        <strong>Account Required to Order</strong>
+                      </div>
+                      <p>Sign up or sign in is required to place your order. Your items are saved.</p>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     className="summary-checkout-btn"
-                    onClick={() => navigate('/checkout')}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        navigate('/register', {
+                          state: {
+                            from: { pathname: '/checkout' },
+                            reason: 'signup_required',
+                            message: 'Please create an account or sign in to complete your order.'
+                          }
+                        });
+                      } else {
+                        navigate('/checkout');
+                      }
+                    }}
                   >
-                    <span>Proceed to Checkout</span>
+                    <span>{isAuthenticated ? 'Proceed to Checkout' : 'Sign Up to Checkout'}</span>
                     <span className="summary-btn-arrow">→</span>
                   </button>
 

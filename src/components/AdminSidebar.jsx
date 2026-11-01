@@ -92,6 +92,14 @@ export default function AdminSidebar() {
             </svg>
             Dashboard
           </Link>
+          <Link to="/admin/orders" className={isActive('/admin/orders') ? 'active' : ''} onClick={() => setOpen(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+            Orders &amp; COD
+          </Link>
           <Link to="/admin/products" className={isActive('/admin/products') || isActive('/admin/products/add') ? 'active' : ''} onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M4 8l8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>

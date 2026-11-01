@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import SafeImage from './SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import './CartDrawer.css';
@@ -19,6 +20,7 @@ export default function CartDrawer() {
     removeFromCart,
     clearCart
   } = useCart();
+  const { isAuthenticated } = useAuth();
 
   // Close drawer on Escape key and disable body scroll when open
   useEffect(() => {
@@ -241,15 +243,32 @@ export default function CartDrawer() {
             <p className="cart-tax-notice">Taxes included. Discounts applied at checkout.</p>
 
             <div className="cart-drawer-btn-stack">
+              {!isAuthenticated && (
+                <div className="drawer-auth-notice">
+                  <span>🔒</span>
+                  <span>Sign up required to place an order</span>
+                </div>
+              )}
+
               <button
                 type="button"
                 className="cart-checkout-btn"
                 onClick={() => {
                   closeCart();
-                  navigate('/checkout');
+                  if (!isAuthenticated) {
+                    navigate('/register', {
+                      state: {
+                        from: { pathname: '/checkout' },
+                        reason: 'signup_required',
+                        message: 'Please create an account or sign in to complete your order.'
+                      }
+                    });
+                  } else {
+                    navigate('/checkout');
+                  }
                 }}
               >
-                <span>Proceed to Checkout</span>
+                <span>{isAuthenticated ? 'Proceed to Checkout' : 'Sign Up to Checkout'}</span>
                 <span className="checkout-btn-arrow">→</span>
               </button>
 

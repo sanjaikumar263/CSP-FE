@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../config';
 import { CATEGORY_TREE } from '../data/categoriesData';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import './Header.css';
 
 const NAV_LINKS = [
@@ -23,6 +24,7 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
   const [searchParams] = useSearchParams();
   const { wishlistCount } = useWishlist();
   const { cartCount, openCart } = useCart();
+  const { user, isAuthenticated, isCustomer, isAdmin } = useAuth();
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -181,6 +183,14 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               <span>Track</span>
             </Link>
 
+            <Link to="/my-orders" className="action-btn desktop-only" aria-label="My Orders">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              </svg>
+              <span>Orders</span>
+            </Link>
+
             <Link to="/wishlist" className="action-btn desktop-only" aria-label="Wishlist">
               <div className="cart-icon-wrapper">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill={wishlistCount > 0 ? "rgba(185, 28, 28, 0.15)" : "none"} stroke="currentColor" strokeWidth="1.6">
@@ -191,13 +201,32 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               <span>Wishlist</span>
             </Link>
 
-            <Link to="/admin/login" className="action-btn desktop-only" aria-label="Admin Portal">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span>Admin</span>
-            </Link>
+            {/* Customer Account / Sign In */}
+            {isAuthenticated && isCustomer ? (
+              <Link to="/profile" className="action-btn desktop-only" aria-label="Customer Profile">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
+              </Link>
+            ) : isAuthenticated && isAdmin ? (
+              <Link to="/admin/orders" className="action-btn desktop-only" aria-label="Admin Portal">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Admin</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="action-btn desktop-only" aria-label="Customer Sign In">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Sign In</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -271,8 +300,16 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
             </form>
           </div>
 
-          {/* Mobile Drawer Quick Links (Wishlist, Admin, Cart) */}
+          {/* Mobile Drawer Quick Links (Orders, Wishlist, Profile/Admin, Cart) */}
           <div className="mobile-drawer-quick-row">
+            <Link to="/my-orders" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              </svg>
+              <span>Orders</span>
+            </Link>
+
             <Link to="/wishlist" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
               <div className="cart-icon-wrapper">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill={wishlistCount > 0 ? "rgba(185, 28, 28, 0.15)" : "none"} stroke="currentColor" strokeWidth="1.8">
@@ -283,13 +320,31 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               <span>Wishlist</span>
             </Link>
 
-            <Link to="/admin/login" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span>Admin</span>
-            </Link>
+            {isAuthenticated && isCustomer ? (
+              <Link to="/profile" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Profile</span>
+              </Link>
+            ) : isAuthenticated && isAdmin ? (
+              <Link to="/admin/orders" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Admin</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Sign In</span>
+              </Link>
+            )}
 
             <button
               type="button"

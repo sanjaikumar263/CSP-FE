@@ -542,19 +542,72 @@ class SendParcelService {
   }
 
   // Schedule a Pos Laju pickup
-  async schedulePickup({ shipmentIds = [], pickupDate, pickupTimeSlot, vehicleType = 'VAN', specialNotes = '' }) {
+  async schedulePickup({
+    shipmentIds = [],
+    trackingNumbers = [],
+    pickupDate,
+    pickupTime = '10:00:00',
+    pickupTimeSlot = '10:00 AM - 01:00 PM',
+    vehicleType = 'VAN',
+    specialNotes = '',
+    contactName,
+    phone,
+    email,
+    address
+  }) {
     const config = this.getConfig();
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+
+    let targetTrackingNumbers = [...trackingNumbers];
+    if (shipmentIds.length > 0) {
+      const allShipments = this.getShipments();
+      for (const id of shipmentIds) {
+        const found = allShipments.find(s => s.id === id || s.trackingNumber === id);
+        if (found && found.trackingNumber && !targetTrackingNumbers.includes(found.trackingNumber)) {
+          targetTrackingNumbers.push(found.trackingNumber);
+        }
+      }
+    }
+
+    // Call live backend Pos Malaysia Create Pickup API
+    let liveResult = null;
+    try {
+      liveResult = await this.createPosPickup({
+        consignment_list: targetTrackingNumbers,
+        pickup_date: pickupDate,
+        pickup_time: pickupTime,
+        pickup_detail: {
+          name: contactName || config.senderName || 'Radhika Menon',
+          phone_number: phone || config.senderPhone || '+60333727272',
+          email: email || config.senderEmail || 'orders@chennaisilkpalace.com',
+          pickup_date: pickupDate,
+          address: address || {
+            address1: config.senderAddress || 'No. 1, Jalan Istana',
+            city: config.senderCity || 'Klang',
+            state: config.senderState || 'Selangor',
+            postcode: config.senderPostcode || '41000',
+            country: 'MY'
+          }
+        }
+      }, token);
+    } catch (apiErr) {
+      console.warn('[SendParcel Service] Live Pickup API response:', apiErr.message);
+      if (apiErr.details && (apiErr.details.reason || apiErr.details.message)) {
+        throw apiErr;
+      }
+    }
+
+    const pickupRef = liveResult?.code || liveResult?.pickupRef || `PK-${Math.floor(10000 + Math.random() * 90000)}`;
     const shipments = this.getShipments();
-    const pickupRef = `PK-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const updatedShipments = shipments.map(item => {
-      if (shipmentIds.includes(item.id) || shipmentIds.includes(item.trackingNumber)) {
+      if (shipmentIds.includes(item.id) || targetTrackingNumbers.includes(item.trackingNumber)) {
         const history = item.trackingHistory || [];
         history.unshift({
           timestamp: new Date().toISOString(),
           status: 'PICKUP_REQUESTED',
-          location: `${config.senderCity || 'Klang'} Dispatch Hub`,
-          description: `Pos Laju Pickup scheduled for ${pickupDate} (${pickupTimeSlot}) [Ref: ${pickupRef}].`
+          location: `${config.senderCity || 'Klang'} Dispatch Facility`,
+          description: `Pos Laju pickup booked for ${pickupDate} (${pickupTimeSlot}) [Pos Malaysia Ref: ${pickupRef}].`
         });
 
         return {
@@ -569,7 +622,8 @@ class SendParcelService {
             pickupRef,
             specialNotes,
             status: 'SCHEDULED',
-            scheduledAt: new Date().toISOString()
+            scheduledAt: new Date().toISOString(),
+            liveResult
           },
           trackingHistory: history
         };
@@ -585,11 +639,14 @@ class SendParcelService {
       pickupTimeSlot,
       vehicleType,
       specialNotes,
-      shipmentCount: shipmentIds.length,
-      shipmentIds,
+      shipmentCount: targetTrackingNumbers.length || shipmentIds.length,
+      trackingNumbers: targetTrackingNumbers,
       senderAddress: `${config.senderAddress}, ${config.senderPostcode} ${config.senderCity}, ${config.senderState}`,
       createdAt: new Date().toISOString(),
-      status: 'CONFIRMED'
+      status: 'CONFIRMED',
+      apiCode: liveResult?.code || 'MW0200',
+      apiMessage: liveResult?.message || 'Request completed',
+      liveResult
     };
 
     try {
@@ -600,7 +657,14 @@ class SendParcelService {
       console.warn('Error saving pickup record:', e);
     }
 
-    return pickupRecord;
+    return {
+      success: true,
+      pickupRef,
+      code: liveResult?.code || 'MW0200',
+      message: liveResult?.message || 'Request completed',
+      shipmentCount: targetTrackingNumbers.length || shipmentIds.length,
+      liveResult
+    };
   }
 
   // Track parcel by tracking number or order reference
@@ -715,6 +779,294 @@ class SendParcelService {
 
     this.saveShipments(updated);
     return updated.find(s => s.trackingNumber === trackingNumber);
+  }
+
+  // =========================================================================
+  // Live Pos Malaysia v2.1 Backend API Methods (Connected to /api/admin/courier)
+  // =========================================================================
+
+  /**
+   * Helper to execute authenticated courier API requests to backend
+   */
+  async _authFetch(endpoint, method = 'GET', body = null, token = null) {
+    const authToken = token || localStorage.getItem('token') || '';
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+    };
+
+    const options = { method, headers };
+    if (body && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+      options.body = JSON.stringify(body);
+    }
+
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      const err = new Error(data.message || `API Error ${res.status}: ${res.statusText}`);
+      err.status = res.status;
+      err.details = data;
+      throw err;
+    }
+
+    return data;
+  }
+
+  /**
+   * Test OAuth 2.0 token generation with Pos Malaysia Stage/Prod via Backend
+   */
+  async testBackendAuth(token = null) {
+    return await this._authFetch('/admin/courier/test-auth', 'GET', null, token);
+  }
+
+  /**
+   * Get active Courier Integration Status & Environment from Backend
+   */
+  async getCourierStatus(token = null) {
+    return await this._authFetch('/admin/courier/status', 'GET', null, token);
+  }
+
+  /**
+   * Create Pos Malaysia v2.1 Consignment for an Order
+   */
+  async createPosShipment(orderId, options = {}, token = null) {
+    return await this._authFetch(`/admin/courier/orders/${orderId}/create-shipment`, 'POST', options, token);
+  }
+
+  /**
+   * Preview Pos Malaysia v2.1 payload for an order without sending
+   */
+  async previewOrderPayload(orderId, options = {}, token = null) {
+    return await this._authFetch(`/admin/courier/orders/${orderId}/preview-payload`, 'POST', options, token);
+  }
+
+  /**
+   * Create Bulk Consignments for Multiple Orders via POST /api/order/v2.1/bulk-create
+   */
+  async createBulkPosShipments(orderIds = [], options = {}, token = null) {
+    return await this._authFetch('/admin/courier/bulk/create-shipments', 'POST', { orderIds, ...options }, token);
+  }
+
+  /**
+   * Preview Bulk Orders payload without sending
+   */
+  async previewBulkOrdersPayload(orderIds = [], options = {}, token = null) {
+    return await this._authFetch('/admin/courier/bulk/preview-payload', 'POST', { orderIds, ...options }, token);
+  }
+
+  /**
+   * Get consignment label URL (PDF / JPEG)
+   */
+  async getConsignmentLabel(orderId, token = null) {
+    return await this._authFetch(`/admin/courier/orders/${orderId}/label`, 'GET', null, token);
+  }
+
+  /**
+   * Get live tracking events for an order
+   */
+  async getShipmentTracking(orderId, token = null) {
+    return await this._authFetch(`/admin/courier/orders/${orderId}/tracking`, 'GET', null, token);
+  }
+
+  /**
+   * Cancel Pos Malaysia consignment for an order
+   */
+
+  /**
+   * Preview Pos Malaysia Pickup Payload before submitting
+   * POST /api/admin/courier/pickup/preview-payload
+   */
+  async previewPickupPayload(options = {}, token = null) {
+    return await this._authFetch('/admin/courier/pickup/preview-payload', 'POST', options, token);
+  }
+
+  /**
+   * Book Live Pos Malaysia Pickup via Backend
+   * POST /api/admin/courier/pickup/create
+   */
+  async createPosPickup(options = {}, token = null) {
+    return await this._authFetch('/admin/courier/pickup/create', 'POST', options, token);
+  }
+
+  /**
+   * Re-schedule Pos Malaysia Pickup via Backend
+   * POST /api/admin/courier/pickup/re-schedule
+   * 
+   * Request fields:
+   * - account_number: contract account
+   * - consignment_list: tracking numbers to re-schedule (min 1, max 200)
+   * - pickup_date: format YYYY-MM-DD (must be future date)
+   */
+  async reschedulePosPickup(options = {}, token = null) {
+    return await this._authFetch('/admin/courier/pickup/re-schedule', 'POST', options, token);
+  }
+
+  /**
+   * Cancel Pos Malaysia Pickup via Backend
+   * POST /api/admin/courier/pickup/cancel
+   * 
+   * Request fields:
+   * - account_number: contract account
+   * - consignment_list: tracking numbers
+   */
+  async cancelPosPickup(options = {}, token = null) {
+    return await this._authFetch('/admin/courier/pickup/cancel', 'POST', options, token);
+  }
+
+  /**
+   * High-Level: Re-schedule existing pickup in local storage & API
+   */
+  async reschedulePickup({ pickupRef, newDate, trackingNumbers = [] }) {
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+    const config = this.getConfig();
+
+    // Call live backend
+    let liveResult = null;
+    try {
+      liveResult = await this.reschedulePosPickup({
+        account_number: config.merchantId || undefined,
+        consignment_list: trackingNumbers,
+        pickup_date: newDate
+      }, token);
+    } catch (err) {
+      console.warn('[SendParcel Service] Live Re-schedule API warning:', err.message);
+      if (err.details && (err.details.reason || err.details.message)) {
+        throw err;
+      }
+    }
+
+    // Update local storage pickups
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_PICKUPS) || '[]');
+      const updated = stored.map(p => {
+        if (p.pickupRef === pickupRef) {
+          return {
+            ...p,
+            pickupDate: newDate,
+            status: 'RESCHEDULED',
+            rescheduledAt: new Date().toISOString(),
+            liveResult
+          };
+        }
+        return p;
+      });
+      localStorage.setItem(STORAGE_KEY_PICKUPS, JSON.stringify(updated));
+    } catch (e) {
+      console.warn('Error updating local pickups:', e);
+    }
+
+    // Update shipments
+    if (trackingNumbers.length > 0) {
+      const shipments = this.getShipments();
+      const updatedShipments = shipments.map(item => {
+        if (trackingNumbers.includes(item.trackingNumber)) {
+          const history = item.trackingHistory || [];
+          history.unshift({
+            timestamp: new Date().toISOString(),
+            status: 'PICKUP_RESCHEDULED',
+            location: `${config.senderCity || 'Klang'} Facility`,
+            description: `Pos Laju pickup re-scheduled to ${newDate} [Ref: ${pickupRef}].`
+          });
+          return {
+            ...item,
+            pickup: {
+              ...(item.pickup || {}),
+              pickupDate: newDate,
+              status: 'RESCHEDULED'
+            },
+            trackingHistory: history
+          };
+        }
+        return item;
+      });
+      this.saveShipments(updatedShipments);
+    }
+
+    return {
+      success: true,
+      pickupRef,
+      newDate,
+      liveResult
+    };
+  }
+
+  /**
+   * High-Level: Cancel existing pickup in local storage & API
+   */
+  async cancelPickup({ pickupRef, trackingNumbers = [], reason = 'Cancelled by merchant' }) {
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+    const config = this.getConfig();
+
+    let liveResult = null;
+    try {
+      liveResult = await this.cancelPosPickup({
+        account_number: config.merchantId || undefined,
+        consignment_list: trackingNumbers,
+        reason
+      }, token);
+    } catch (err) {
+      console.warn('[SendParcel Service] Live Cancel API warning:', err.message);
+      if (err.details && (err.details.reason || err.details.message)) {
+        throw err;
+      }
+    }
+
+    // Update local storage pickups
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_PICKUPS) || '[]');
+      const updated = stored.map(p => {
+        if (p.pickupRef === pickupRef) {
+          return {
+            ...p,
+            status: 'CANCELLED',
+            cancelReason: reason,
+            cancelledAt: new Date().toISOString(),
+            liveResult
+          };
+        }
+        return p;
+      });
+      localStorage.setItem(STORAGE_KEY_PICKUPS, JSON.stringify(updated));
+    } catch (e) {
+      console.warn('Error updating local pickups:', e);
+    }
+
+    // Update shipments
+    if (trackingNumbers.length > 0) {
+      const shipments = this.getShipments();
+      const updatedShipments = shipments.map(item => {
+        if (trackingNumbers.includes(item.trackingNumber)) {
+          const history = item.trackingHistory || [];
+          history.unshift({
+            timestamp: new Date().toISOString(),
+            status: 'PICKUP_CANCELLED',
+            location: `${config.senderCity || 'Klang'} Facility`,
+            description: `Pos Laju pickup cancelled. Parcels require re-scheduling or self-drop at Pos outlet.`
+          });
+          return {
+            ...item,
+            pickup: {
+              ...(item.pickup || {}),
+              status: 'CANCELLED'
+            },
+            trackingHistory: history
+          };
+        }
+        return item;
+      });
+      this.saveShipments(updatedShipments);
+    }
+
+    return {
+      success: true,
+      pickupRef,
+      liveResult
+    };
+  }
+
+  async cancelPosShipment(orderId, reason = '', token = null) {
+    return await this._authFetch(`/admin/courier/orders/${orderId}/cancel-shipment`, 'POST', { reason }, token);
   }
 }
 

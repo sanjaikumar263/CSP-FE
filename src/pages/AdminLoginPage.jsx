@@ -12,18 +12,19 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // If user is already authenticated, redirect to target page or /admin
-  const from = location.state?.from?.pathname || '/admin';
+  // If user is already authenticated as admin, redirect to target page or /admin
+  const from = location.state?.from?.pathname;
+  const safeTarget = (from && from !== '/admin/login') ? from : '/admin';
 
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate(from, { replace: true });
+    if (isAuthenticated && isAdmin) {
+      navigate(safeTarget, { replace: true });
     }
-  }, [isAuthenticated, navigate, from]);
+  }, [isAuthenticated, isAdmin, navigate, safeTarget]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
