@@ -79,6 +79,56 @@
   gap: 12px;
 }
 
+.profile-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.profile-back-btn,
+.profile-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.profile-back-btn:hover,
+.profile-home-link:hover {
+  border-color: rgba(212, 175, 55, 0.6);
+  color: #f3e5ab;
+  background: rgba(212, 175, 55, 0.08);
+}
+
+.profile-shop-btn {
+  padding: 10px 18px;
+  background: linear-gradient(135deg, #d4af37 0%, #a27e1f 100%);
+  border: 1px solid rgba(212, 175, 55, 0.6);
+  color: #090e17;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.profile-shop-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+}
+
 .profile-logout-btn {
   padding: 10px 18px;
   background: rgba(239, 68, 68, 0.1);

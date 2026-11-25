@@ -116,6 +116,27 @@ export default function CustomerProfilePage() {
   return (
     <div className="profile-page-container">
       <div className="profile-inner">
+        {/* Top Navigation: Back / Home */}
+        <nav className="profile-top-nav" aria-label="Profile navigation">
+          <button
+            type="button"
+            className="profile-back-btn"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back
+          </button>
+          <Link to="/" className="profile-home-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            Home
+          </Link>
+        </nav>
+
         {/* Profile Top Bar */}
         <div className="profile-header-card">
           <div className="profile-user-summary">
@@ -130,6 +151,9 @@ export default function CustomerProfilePage() {
           </div>
 
           <div className="profile-header-actions">
+            <Link to="/" className="profile-shop-btn">
+              Continue Shopping
+            </Link>
             <button
               type="button"
               className="profile-logout-btn"

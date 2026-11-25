@@ -12,6 +12,7 @@ import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { API_BASE_URL } from '../config';
 import { useWishlist } from '../context/WishlistContext';
+import { useCart } from '../context/CartContext';
 import './HomePage.css';
 
 export default function HomePage() {
@@ -21,6 +22,8 @@ export default function HomePage() {
   
   const [currentSlide, setCurrentSlide] = useState(0);
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { addToCart } = useCart();
+  const [addedFeedbackMap, setAddedFeedbackMap] = useState({});
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [trendingProducts, setTrendingProducts] = useState([]);
@@ -145,7 +148,14 @@ export default function HomePage() {
               currency: item.currency || 'MYR',
               image: item.image || item.images?.[0] || placeholderSvg,
               isNew: item.isNewProduct !== undefined ? item.isNewProduct : true,
-              rating: item.rating || 5.0
+              rating: item.rating || 5.0,
+              stockQuantity: item.stockQuantity ?? 99,
+              inStock: item.inStock ?? true,
+              variants: item.variants || [],
+              colors: item.colors || [],
+              sizes: item.sizes || [],
+              color: item.color || '',
+              sku: item.sku || ''
             };
           });
           setTrendingProducts(mapped);
@@ -195,6 +205,23 @@ export default function HomePage() {
   const handleClearSearch = () => {
     setSearchQuery('');
     setSearchParams({});
+  };
+
+  const handleAddToCart = (e, prod) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(prod, {
+      selectedColor: prod.color || (Array.isArray(prod.colors) && prod.colors[0]?.name) || '',
+      selectedSize: (Array.isArray(prod.sizes) && prod.sizes[0]) || '',
+      quantity: 1,
+      image: prod.image,
+      sku: prod.sku || '',
+      stockQuantity: prod.stockQuantity ?? 99
+    });
+    setAddedFeedbackMap(prev => ({ ...prev, [prod.id]: true }));
+    setTimeout(() => {
+      setAddedFeedbackMap(prev => ({ ...prev, [prod.id]: false }));
+    }, 1800);
   };
 
   const filteredTrendingProducts = trendingProducts.filter((prod) => {
@@ -441,15 +468,16 @@ export default function HomePage() {
                       )}
                     </div>
                     <button
-                      className="home-add-to-cart-btn disabled-action-btn"
-                      disabled
-                      title="Coming Soon"
+                      type="button"
+                      className={`home-add-to-cart-btn ${addedFeedbackMap[prod.id] ? 'added-success' : ''}`}
+                      onClick={(e) => handleAddToCart(e, prod)}
+                      title="Add to Shopping Bag"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                         <line x1="3" y1="6" x2="21" y2="6" />
                       </svg>
-                      Add to Cart
+                      {addedFeedbackMap[prod.id] ? '✓ Added' : 'Add to Cart'}
                     </button>
                   </div>
                 </div>

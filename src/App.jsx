@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { CartProvider } from './context/CartContext';
@@ -113,11 +113,7 @@ export default function App() {
         />
         <Route
           path="/admin/sendparcel"
-          element={
-            <ProtectedRoute>
-              <SendParcelManagementPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/admin/settings" replace />}
         />
         <Route
           path="/admin/settings"

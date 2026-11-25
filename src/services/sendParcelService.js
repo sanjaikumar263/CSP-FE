@@ -77,11 +77,11 @@ export const DEFAULT_CONFIG = {
   merchantId: '',
   environment: 'sandbox', // 'sandbox' | 'production'
   isLive: false,
-  senderName: 'Chennai Silk Palace (Main Warehouse)',
-  senderPhone: '+60 3 3372 7272',
-  senderEmail: 'orders@chennaisilkpalace.com',
-  senderAddress: 'No. 1, Jalan Istana',
-  senderCity: 'Klang',
+  senderName: 'CHENNAI SILK PALACE SDN. BHD.',
+  senderPhone: '+60163271822',
+  senderEmail: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+  senderAddress: '1, JALAN ISTANA, KAWASAN 1',
+  senderCity: 'KLANG',
   senderPostcode: '41000',
   senderState: 'Selangor',
   senderCountry: 'Malaysia',
@@ -577,13 +577,13 @@ class SendParcelService {
         pickup_date: pickupDate,
         pickup_time: pickupTime,
         pickup_detail: {
-          name: contactName || config.senderName || 'Radhika Menon',
-          phone_number: phone || config.senderPhone || '+60333727272',
-          email: email || config.senderEmail || 'orders@chennaisilkpalace.com',
+          name: contactName || config.senderName || 'CHENNAI SILK PALACE SDN. BHD.',
+          phone_number: phone || config.senderPhone || '+60163271822',
+          email: email || config.senderEmail || 'chennaisilkpalace_sdn_bhd@yahoo.com',
           pickup_date: pickupDate,
           address: address || {
-            address1: config.senderAddress || 'No. 1, Jalan Istana',
-            city: config.senderCity || 'Klang',
+            address1: config.senderAddress || '1, JALAN ISTANA, KAWASAN 1',
+            city: config.senderCity || 'KLANG',
             state: config.senderState || 'Selangor',
             postcode: config.senderPostcode || '41000',
             country: 'MY'
@@ -877,6 +877,27 @@ class SendParcelService {
    * Preview Pos Malaysia Pickup Payload before submitting
    * POST /api/admin/courier/pickup/preview-payload
    */
+
+  /**
+   * Fetch Saved Pickup Addresses from MongoDB
+   * GET /api/admin/courier/pickup-addresses
+   */
+  async getPickupAddressesFromDB(token = null) {
+    return await this._authFetch('/admin/courier/pickup-addresses', 'GET', null, token);
+  }
+
+  /**
+   * Save or Update Pickup Address in MongoDB
+   * POST /api/admin/courier/pickup-addresses or PUT /api/admin/courier/pickup-addresses/:id
+   */
+  async savePickupAddressToDB(addressData, addressId = null, token = null) {
+    const endpoint = addressId
+      ? `/admin/courier/pickup-addresses/${encodeURIComponent(addressId)}`
+      : '/admin/courier/pickup-addresses';
+    const method = addressId ? 'PUT' : 'POST';
+    return await this._authFetch(endpoint, method, addressData, token);
+  }
+
   async previewPickupPayload(options = {}, token = null) {
     return await this._authFetch('/admin/courier/pickup/preview-payload', 'POST', options, token);
   }

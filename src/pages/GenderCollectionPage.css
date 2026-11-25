@@ -473,6 +473,42 @@
 
 .gp-card-actions {
   margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.gp-btn-cart {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0;
+  background: #0a305d;
+  border: 1px solid #0a305d;
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.gp-btn-cart:hover {
+  background: #072242;
+  border-color: #072242;
+}
+
+.gp-btn-cart.added-success {
+  background: #059669;
+  border-color: #059669;
+}
+
+.gp-card-actions .gp-btn-view {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 10px 14px;
 }
 
 .gp-btn-view {

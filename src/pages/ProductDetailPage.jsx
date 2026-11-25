@@ -319,7 +319,7 @@ export default function ProductDetailPage() {
     ? (parseInt(currentVariant.stockQuantity, 10) || 0)
     : (variantsList.length === 0 ? product.stockQuantity : 0);
 
-  const isVariantInStock = variantStock > 1;
+  const isVariantInStock = variantStock > 0;
 
   const getSizeStockForColor = (sizeStr) => {
     if (variantsList.length === 0) return product.stockQuantity;

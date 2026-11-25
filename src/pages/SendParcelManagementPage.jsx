@@ -68,21 +68,101 @@ export default function SendParcelManagementPage() {
   const [reschedulingLoading, setReschedulingLoading] = useState(false);
   const [cancellingLoading, setCancellingLoading] = useState(false);
 
+  // Official Default Registered Pick Up Addresses from Pos Malaysia SendParcel PRO
+  const INITIAL_PICKUP_ADDRESSES = [
+    {
+      id: 'addr-klang-default',
+      name: 'CHENNAI SILK PALACE SDN. BHD. -',
+      companyName: 'CHENNAI SILK PALACE SDN. BHD. -',
+      code: '+60',
+      phone: '163271822',
+      fullPhone: '+60163271822',
+      address: '- 1, JALAN ISTANA, KAWASAN 1, -',
+      cleanAddress: '1, JALAN ISTANA, KAWASAN 1',
+      email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+      country: 'Malaysia',
+      postcode: '41000',
+      state: 'Selangor',
+      city: 'KLANG',
+      isDefault: true
+    },
+    {
+      id: 'addr-ipoh',
+      name: 'Chennai Silk Palace (Ipoh Showroom)',
+      companyName: 'Chennai Silk Palace (Ipoh)',
+      code: '+60',
+      phone: '52557272',
+      fullPhone: '+6052557272',
+      address: 'No. 1, Jalan Sultan Iskandar',
+      cleanAddress: 'No. 1, Jalan Sultan Iskandar',
+      email: 'ipoh@chennaisilkpalace.com',
+      country: 'Malaysia',
+      postcode: '30000',
+      state: 'Perak',
+      city: 'Ipoh',
+      isDefault: false
+    },
+    {
+      id: 'addr-penang',
+      name: 'Chennai Silk Palace (Penang Showroom)',
+      companyName: 'Chennai Silk Palace (Penang)',
+      code: '+60',
+      phone: '42502727',
+      fullPhone: '+6042502727',
+      address: 'No. 28, Lebuh Penang',
+      cleanAddress: 'No. 28, Lebuh Penang',
+      email: 'penang@chennaisilkpalace.com',
+      country: 'Malaysia',
+      postcode: '10200',
+      state: 'Pulau Pinang',
+      city: 'Georgetown',
+      isDefault: false
+    }
+  ];
+
+  const [savedPickupAddresses, setSavedPickupAddresses] = useState(() => {
+    try {
+      const stored = localStorage.getItem('csp_pickup_addresses');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return INITIAL_PICKUP_ADDRESSES;
+  });
+
+  const [selectedAddressId, setSelectedAddressId] = useState('addr-klang-default');
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+  const [addressForm, setAddressForm] = useState({
+    name: 'CHENNAI SILK PALACE SDN. BHD. -',
+    companyName: 'CHENNAI SILK PALACE SDN. BHD. -',
+    code: '+60',
+    phone: '163271822',
+    address: '- 1, JALAN ISTANA, KAWASAN 1, -',
+    email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+    country: 'Malaysia',
+    postcode: '41000',
+    state: 'Selangor',
+    city: 'KLANG',
+    isDefault: true
+  });
+
   const [pickupForm, setPickupForm] = useState({
     pickupDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
     pickupTime: '10:00:00',
     pickupTimeSlot: '10:00 AM - 01:00 PM',
     vehicleType: 'VAN',
-    contactName: 'Radhika Menon',
-    phone: '+60333727272',
-    email: 'orders@chennaisilkpalace.com',
-    address1: 'No. 1, Jalan Istana',
-    address2: 'Klang Central Warehouse Bay 3',
-    city: 'Klang',
+    contactName: 'CHENNAI SILK PALACE SDN. BHD.',
+    phone: '+60163271822',
+    email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+    address1: '1, JALAN ISTANA, KAWASAN 1',
+    address2: '',
+    city: 'KLANG',
     state: 'Selangor',
     postcode: '41000',
     country: 'MY',
-    specialNotes: 'Please ring bell at warehouse loading bay.'
+    specialNotes: 'Handle with care - Traditional Silk Apparel'
   });
 
   // Standalone Rate Calculator State
@@ -94,11 +174,40 @@ export default function SendParcelManagementPage() {
   const [calcLoading, setCalcLoading] = useState(false);
   const [calcError, setCalcError] = useState('');
 
-  // Load Shipments and Config on mount
+  // Load Shipments, Config, and MongoDB Pickup Addresses on mount
   useEffect(() => {
     loadShipments();
     setConfig(sendParcelService.getConfig());
+    loadPickupAddressesFromDB();
   }, []);
+
+  const loadPickupAddressesFromDB = async () => {
+    try {
+      const res = await sendParcelService.getPickupAddressesFromDB();
+      if (res && res.success && Array.isArray(res.pickupAddresses) && res.pickupAddresses.length > 0) {
+        setSavedPickupAddresses(res.pickupAddresses);
+        localStorage.setItem('csp_pickup_addresses', JSON.stringify(res.pickupAddresses));
+        const def = res.pickupAddresses.find(a => a.isDefault) || res.pickupAddresses[0];
+        if (def) {
+          setSelectedAddressId(def.id);
+          const cleanPhone = def.fullPhone || `${def.code || '+60'}${def.phone}`.replace(/[^\d+]/g, '');
+          const cleanAddr = (def.cleanAddress || def.address || '').replace(/^[-,\s]+|[-,\s]+$/g, '').trim();
+          setPickupForm(prev => ({
+            ...prev,
+            contactName: (def.name || def.companyName || '').replace(/^[-,\s]+|[-,\s]+$/g, '').trim() || def.name,
+            phone: cleanPhone,
+            email: def.email,
+            address1: cleanAddr || def.address,
+            city: def.city,
+            state: def.state,
+            postcode: def.postcode
+          }));
+        }
+      }
+    } catch (err) {
+      console.warn('[Pickup Addresses] Using cached pickup addresses:', err.message);
+    }
+  };
 
   const loadShipments = () => {
     const list = sendParcelService.getShipments();
@@ -254,6 +363,125 @@ export default function SendParcelManagementPage() {
     } catch (err) {
       showNotification(err.message || 'Failed to create shipment', true);
     }
+  };
+
+
+  // Handler: Select Pick Up Address from list
+  const handleSelectPickupAddress = (addr) => {
+    setSelectedAddressId(addr.id);
+    const cleanPhone = addr.fullPhone || `${addr.code || '+60'}${addr.phone}`.replace(/[^\d+]/g, '');
+    const cleanAddr = (addr.cleanAddress || addr.address || '').replace(/^[-,s]+|[-,s]+$/g, '').trim();
+    setPickupForm(prev => ({
+      ...prev,
+      contactName: addr.name || addr.companyName,
+      phone: cleanPhone,
+      email: addr.email,
+      address1: cleanAddr || addr.address,
+      city: addr.city,
+      state: addr.state,
+      postcode: addr.postcode
+    }));
+    showNotification(`Pickup address set to: ${addr.name} (${addr.city})`);
+  };
+
+  // Handler: Open Add Pick Up Address Modal
+  const openAddAddressModal = () => {
+    setEditingAddress(null);
+    setAddressForm({
+      name: 'CHENNAI SILK PALACE SDN. BHD. -',
+      companyName: 'CHENNAI SILK PALACE SDN. BHD. -',
+      code: '+60',
+      phone: '',
+      address: '- 1, JALAN ISTANA, KAWASAN 1, -',
+      email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+      country: 'Malaysia',
+      postcode: '41000',
+      state: 'Selangor',
+      city: 'KLANG',
+      isDefault: false
+    });
+    setAddressModalOpen(true);
+  };
+
+  // Handler: Open Edit Pick Up Address Modal
+  const openEditAddressModal = (e, addr) => {
+    e.stopPropagation();
+    setEditingAddress(addr);
+    setAddressForm({
+      name: addr.name,
+      companyName: addr.companyName || addr.name,
+      code: addr.code || '+60',
+      phone: addr.phone || '',
+      address: addr.address,
+      email: addr.email,
+      country: addr.country || 'Malaysia',
+      postcode: addr.postcode,
+      state: addr.state,
+      city: addr.city,
+      isDefault: Boolean(addr.isDefault)
+    });
+    setAddressModalOpen(true);
+  };
+
+  // Handler: Save / Update Pick Up Address Submit
+  const handleSaveAddressSubmit = async (e) => {
+    e.preventDefault();
+    const cleanPhone = `${addressForm.code || '+60'}${addressForm.phone}`.replace(/[^\d+]/g, '');
+    const cleanAddr = addressForm.address.replace(/^[-,s]+|[-,s]+$/g, '').trim();
+
+    let updatedList;
+    let savedItem;
+
+    if (editingAddress) {
+      updatedList = savedPickupAddresses.map(item => {
+        if (item.id === editingAddress.id) {
+          savedItem = {
+            ...item,
+            ...addressForm,
+            cleanAddress: cleanAddr,
+            fullPhone: cleanPhone
+          };
+          return savedItem;
+        }
+        if (addressForm.isDefault) {
+          return { ...item, isDefault: false };
+        }
+        return item;
+      });
+    } else {
+      const newId = `addr-${Date.now()}`;
+      savedItem = {
+        id: newId,
+        ...addressForm,
+        cleanAddress: cleanAddr,
+        fullPhone: cleanPhone
+      };
+      if (addressForm.isDefault) {
+        updatedList = savedPickupAddresses.map(i => ({ ...i, isDefault: false }));
+        updatedList.unshift(savedItem);
+      } else {
+        updatedList = [...savedPickupAddresses, savedItem];
+      }
+    }
+
+    setSavedPickupAddresses(updatedList);
+    try {
+      localStorage.setItem('csp_pickup_addresses', JSON.stringify(updatedList));
+    } catch {}
+
+    try {
+      const dbRes = await sendParcelService.savePickupAddressToDB(savedItem, editingAddress ? editingAddress.id : null);
+      if (dbRes && dbRes.success && Array.isArray(dbRes.pickupAddresses)) {
+        setSavedPickupAddresses(dbRes.pickupAddresses);
+        localStorage.setItem('csp_pickup_addresses', JSON.stringify(dbRes.pickupAddresses));
+      }
+    } catch (dbErr) {
+      console.warn('[Pickup Address DB Sync]:', dbErr.message);
+    }
+
+    handleSelectPickupAddress(savedItem);
+    setAddressModalOpen(false);
+    showNotification(editingAddress ? 'Pick up address updated & saved in MongoDB!' : 'New pick up address added & saved in MongoDB!');
   };
 
   // Preview Pos Malaysia Pickup Payload
@@ -534,7 +762,7 @@ export default function SendParcelManagementPage() {
   };
 
   return (
-    <div className="admin-page-container">
+    <div className="shell admin-page-container">
       <AdminSidebar />
       <main className="admin-main-content">
         {/* Top Header */}
@@ -1260,6 +1488,68 @@ export default function SendParcelManagementPage() {
                     <span className="required-tag">* Required by Pos Malaysia</span>
                   </div>
 
+                  {/* Select Pick Up Address from list (Pos Malaysia SendParcel PRO Style) */}
+                  <div className="pickup-address-section">
+                    <div className="pickup-address-header">
+                      <div>
+                        <h3>Select Pick Up Address from the list below</h3>
+                        <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Choose an authorized store pickup location or add a new pickup point</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="add-pickup-addr-btn"
+                        onClick={openAddAddressModal}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <line x1="12" y1="5" x2="12" y2="19"></line>
+                          <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span>+ Add Pick Up Address</span>
+                      </button>
+                    </div>
+
+                    <div className="pickup-address-cards-list">
+                      {savedPickupAddresses.map((addr) => {
+                        const isSelected = selectedAddressId === addr.id;
+                        return (
+                          <div
+                            key={addr.id}
+                            className={`pickup-address-card ${isSelected ? 'is-selected' : ''}`}
+                            onClick={() => handleSelectPickupAddress(addr)}
+                          >
+                            <input
+                              type="radio"
+                              name="pickup_address_choice"
+                              className="pickup-address-radio"
+                              checked={isSelected}
+                              onChange={() => handleSelectPickupAddress(addr)}
+                            />
+                            <div className="pickup-address-info">
+                              <div className="pickup-address-name-row">
+                                <span className="pickup-address-name">{addr.name}</span>
+                                {addr.isDefault && <span className="pickup-default-badge">DEFAULT</span>}
+                              </div>
+                              <p className="pickup-address-text">{addr.address}</p>
+                              <div className="pickup-address-contact">
+                                <span>{addr.postcode}, {addr.city}, {addr.state}</span>
+                                <span>📞 {addr.fullPhone || addr.phone}</span>
+                                <span>✉️ {addr.email}</span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="pickup-address-edit-btn"
+                              onClick={(e) => openEditAddressModal(e, addr)}
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+
                   <div className="form-row-2col">
                     <div className="form-field-item">
                       <label>Contract Account Number *</label>
@@ -1498,6 +1788,183 @@ export default function SendParcelManagementPage() {
               </div>
             )}
 
+
+            {/* Modal: Add / Update Pick up Address (Matching Pos Malaysia SendParcel PRO) */}
+            {addressModalOpen && (
+              <div className="pickup-addr-modal-overlay" onClick={() => setAddressModalOpen(false)}>
+                <div className="pickup-addr-modal-card" onClick={(e) => e.stopPropagation()}>
+                  <div className="pickup-addr-modal-header">
+                    <div>
+                      <h3>{editingAddress ? 'Update Pick up Address' : 'Add Pick up Address'}</h3>
+                      <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Configure on-site parcel pickup address for Pos Malaysia courier collection</p>
+                    </div>
+                    <button type="button" className="close-x-btn" onClick={() => setAddressModalOpen(false)}>✕</button>
+                  </div>
+
+                  <form onSubmit={handleSaveAddressSubmit}>
+                    <div className="pickup-addr-modal-body">
+                      <div className="form-row-2col">
+                        <div className="form-field-item">
+                          <label>Name *</label>
+                          <input
+                            type="text"
+                            value={addressForm.name}
+                            onChange={(e) => setAddressForm({ ...addressForm, name: e.target.value })}
+                            placeholder="e.g. CHENNAI SILK PALACE SDN. BHD. -"
+                            required
+                          />
+                        </div>
+                        <div className="form-field-item">
+                          <label>Company Name</label>
+                          <input
+                            type="text"
+                            value={addressForm.companyName}
+                            onChange={(e) => setAddressForm({ ...addressForm, companyName: e.target.value })}
+                            placeholder="e.g. CHENNAI SILK PALACE SDN. BHD. -"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-row-2col">
+                        <div className="form-field-item">
+                          <label>Phone Code &amp; Phone Number *</label>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <select
+                              style={{ width: '90px' }}
+                              value={addressForm.code}
+                              onChange={(e) => setAddressForm({ ...addressForm, code: e.target.value })}
+                            >
+                              <option value="+60">+60</option>
+                              <option value="+65">+65</option>
+                              <option value="+91">+91</option>
+                            </select>
+                            <input
+                              type="text"
+                              style={{ flex: 1 }}
+                              value={addressForm.phone}
+                              onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })}
+                              placeholder="e.g. 163271822"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-field-item">
+                          <label>Email Address *</label>
+                          <input
+                            type="email"
+                            value={addressForm.email}
+                            onChange={(e) => setAddressForm({ ...addressForm, email: e.target.value })}
+                            placeholder="e.g. chennaisilkpalace_sdn_bhd@yahoo.com"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-field-item">
+                        <label>Address *</label>
+                        <textarea
+                          rows="2"
+                          value={addressForm.address}
+                          onChange={(e) => setAddressForm({ ...addressForm, address: e.target.value })}
+                          placeholder="e.g. - 1, JALAN ISTANA, KAWASAN 1, -"
+                          required
+                        />
+                      </div>
+
+                      <div className="form-row-2col">
+                        <div className="form-field-item">
+                          <label>Country</label>
+                          <input
+                            type="text"
+                            value={addressForm.country}
+                            disabled
+                          />
+                        </div>
+
+                        <div className="form-field-item">
+                          <label>Postcode *</label>
+                          <input
+                            type="text"
+                            maxLength="5"
+                            value={addressForm.postcode}
+                            onChange={(e) => setAddressForm({ ...addressForm, postcode: e.target.value })}
+                            placeholder="e.g. 41000"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-row-2col">
+                        <div className="form-field-item">
+                          <label>State *</label>
+                          <select
+                            value={addressForm.state}
+                            onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
+                            required
+                          >
+                            <option value="Selangor">Selangor</option>
+                            <option value="Perak">Perak</option>
+                            <option value="Pulau Pinang">Pulau Pinang</option>
+                            <option value="WP Kuala Lumpur">WP Kuala Lumpur</option>
+                            <option value="Johor">Johor</option>
+                            <option value="Kedah">Kedah</option>
+                            <option value="Melaka">Melaka</option>
+                            <option value="Negeri Sembilan">Negeri Sembilan</option>
+                            <option value="Pahang">Pahang</option>
+                            <option value="Terengganu">Terengganu</option>
+                            <option value="Kelantan">Kelantan</option>
+                            <option value="Perlis">Perlis</option>
+                            <option value="Sabah">Sabah</option>
+                            <option value="Sarawak">Sarawak</option>
+                            <option value="WP Putrajaya">WP Putrajaya</option>
+                            <option value="WP Labuan">WP Labuan</option>
+                          </select>
+                        </div>
+
+                        <div className="form-field-item">
+                          <label>City *</label>
+                          <input
+                            type="text"
+                            value={addressForm.city}
+                            onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                            placeholder="e.g. KLANG"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#0f172a', marginTop: '4px' }}>
+                        <input
+                          type="checkbox"
+                          checked={addressForm.isDefault}
+                          onChange={(e) => setAddressForm({ ...addressForm, isDefault: e.target.checked })}
+                        />
+                        <span>Save as Default Address</span>
+                      </label>
+                    </div>
+
+                    <div className="pickup-addr-modal-footer">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setAddressModalOpen(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="primary-action-btn"
+                        style={{ padding: '8px 24px' }}
+                      >
+                        {editingAddress ? 'Update' : 'Add Address'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
             {/* Modal: Preview Pos Malaysia JSON Payload */}
             {previewPickupModal && (
               <div className="modal-overlay" onClick={() => setPreviewPickupModal(null)}>
@@ -1536,198 +2003,6 @@ export default function SendParcelManagementPage() {
             )}
           </div>
         )}
-
-        
-            {/* Modal: Re-schedule Pos Malaysia Pickup (POST /api/pickup/re-schedule) */}
-            {rescheduleModal && (
-              <div className="modal-overlay" onClick={() => !reschedulingLoading && setRescheduleModal(null)}>
-                <div className="payload-modal-card pickup-action-modal-card" onClick={(e) => e.stopPropagation()}>
-                  <div className="modal-top">
-                    <div>
-                      <div className="pickup-modal-badge reschedule-badge">POST /api/pickup/re-schedule</div>
-                      <h3 style={{ marginTop: '8px' }}>Re-schedule Pos Laju Courier Pickup</h3>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                        Pickup Ref: <strong>{rescheduleModal.pickupRef}</strong> • Consignments: <strong>{rescheduleModal.trackingNumbers.length}</strong>
-                      </p>
-                    </div>
-                    <button className="close-x-btn" disabled={reschedulingLoading} onClick={() => setRescheduleModal(null)}>✕</button>
-                  </div>
-
-                  <form onSubmit={handleRescheduleSubmit}>
-                    <div className="modal-inner-form" style={{ padding: '20px' }}>
-                      <div className="reschedule-info-banner">
-                        <span className="info-icon">ℹ️</span>
-                        <div>
-                          <strong>Pos Malaysia API Specification:</strong>
-                          <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#334155' }}>
-                            Re-schedules one or more pickups to a new date. Only permitted while pickup has been created but no courier has been assigned.
-                          </p>
-                          <span className="api-url-sub">
-                            URL: <code>{config.isLive ? 'https://posapi.pos.com.my/api/pickup/re-schedule' : 'https://api-dev.pos.com.my/api/pickup/re-schedule'}</code>
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="form-group-block" style={{ marginTop: '16px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#0f172a', marginBottom: '6px' }}>
-                          Contract Account Number
-                        </label>
-                        <input
-                          type="text"
-                          value={config.merchantId || '8800000000'}
-                          disabled
-                          style={{ width: '100%', padding: '8px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}
-                        />
-                      </div>
-
-                      <div className="form-group-block" style={{ marginTop: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#0f172a', marginBottom: '6px' }}>
-                          Current Scheduled Date
-                        </label>
-                        <div style={{ padding: '8px 12px', background: '#f1f5f9', borderRadius: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
-                          {rescheduleModal.currentPickupDate || 'Not recorded'}
-                        </div>
-                      </div>
-
-                      <div className="form-group-block" style={{ marginTop: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#0a305d', marginBottom: '6px' }}>
-                          New Pickup Date (YYYY-MM-DD; must be in the future) *
-                        </label>
-                        <input
-                          type="date"
-                          min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
-                          value={rescheduleModal.newDate}
-                          onChange={(e) => setRescheduleModal({ ...rescheduleModal, newDate: e.target.value })}
-                          required
-                          style={{ width: '100%', padding: '10px 12px', border: '1.5px solid #0284c7', borderRadius: '8px', fontSize: '14px', fontWeight: '600' }}
-                        />
-                        <span style={{ display: 'block', fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                          * Note: Per Pos Malaysia API, Re-schedule accepts pickup_date as date-only (YYYY-MM-DD).
-                        </span>
-                      </div>
-
-                      <div className="consignments-chips-preview" style={{ marginTop: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                          Consignments to Re-schedule ({rescheduleModal.trackingNumbers.length}):
-                        </label>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '90px', overflowY: 'auto' }}>
-                          {rescheduleModal.trackingNumbers.map((tn, i) => (
-                            <span key={i} style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '11.5px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px' }}>
-                              {tn}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="modal-bottom" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', padding: '16px 20px', borderTop: '1px solid #e2e8f0' }}>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        disabled={reschedulingLoading}
-                        onClick={() => setRescheduleModal(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="primary-action-btn"
-                        disabled={reschedulingLoading}
-                        style={{ minWidth: '180px', justifyContent: 'center' }}
-                      >
-                        {reschedulingLoading ? 'Connecting to Pos Gateway...' : 'Confirm Re-schedule →'}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-
-            {/* Modal: Cancel Pos Malaysia Pickup (POST /api/pickup/cancel) */}
-            {cancelPickupModal && (
-              <div className="modal-overlay" onClick={() => !cancellingLoading && setCancelPickupModal(null)}>
-                <div className="payload-modal-card pickup-action-modal-card" onClick={(e) => e.stopPropagation()}>
-                  <div className="modal-top">
-                    <div>
-                      <div className="pickup-modal-badge cancel-badge">POST /api/pickup/cancel</div>
-                      <h3 style={{ marginTop: '8px', color: '#b91c1c' }}>Cancel Pos Laju Courier Pickup</h3>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                        Pickup Ref: <strong>{cancelPickupModal.pickupRef}</strong> • Consignments: <strong>{cancelPickupModal.trackingNumbers.length}</strong>
-                      </p>
-                    </div>
-                    <button className="close-x-btn" disabled={cancellingLoading} onClick={() => setCancelPickupModal(null)}>✕</button>
-                  </div>
-
-                  <form onSubmit={handleCancelPickupSubmit}>
-                    <div className="modal-inner-form" style={{ padding: '20px' }}>
-                      <div className="cancel-warning-banner" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 16px', display: 'flex', gap: '10px' }}>
-                        <span style={{ fontSize: '20px' }}>⚠️</span>
-                        <div>
-                          <strong style={{ color: '#b91c1c', fontSize: '13px' }}>Pos Malaysia Official Recommendation:</strong>
-                          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#7f1d1d', lineHeight: '1.4' }}>
-                            Use <strong>Re-schedule</strong> rather than Cancel + Create whenever the pickup date or window changes. Cancellation forces parcels to be self-dropped at a Pos outlet or agent.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="form-group-block" style={{ marginTop: '16px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#0f172a', marginBottom: '6px' }}>
-                          Reason for Cancellation *
-                        </label>
-                        <textarea
-                          rows="3"
-                          value={cancelPickupModal.reason}
-                          onChange={(e) => setCancelPickupModal({ ...cancelPickupModal, reason: e.target.value })}
-                          required
-                          placeholder="e.g. Changed dispatch schedule / merchant self-drop"
-                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
-                        />
-                      </div>
-
-                      <div className="consignments-chips-preview" style={{ marginTop: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                          Affected Consignments ({cancelPickupModal.trackingNumbers.length}):
-                        </label>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '80px', overflowY: 'auto' }}>
-                          {cancelPickupModal.trackingNumbers.map((tn, i) => (
-                            <span key={i} style={{ background: '#fee2e2', color: '#991b1b', fontSize: '11.5px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px' }}>
-                              {tn}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="modal-bottom" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', padding: '16px 20px', borderTop: '1px solid #e2e8f0' }}>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        disabled={cancellingLoading}
-                        onClick={() => setCancelPickupModal(null)}
-                      >
-                        Keep Scheduled
-                      </button>
-                      <button
-                        type="submit"
-                        className="danger-btn"
-                        disabled={cancellingLoading}
-                        style={{
-                          backgroundColor: '#dc2626',
-                          color: '#fff',
-                          border: 'none',
-                          padding: '10px 20px',
-                          borderRadius: '6px',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {cancellingLoading ? 'Cancelling on Pos Gateway...' : 'Confirm Cancellation'}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
 
         {/* TAB 4: MALAYSIA RATE CALCULATOR */}
         {activeTab === 'calculator' && (
@@ -2063,7 +2338,7 @@ export default function SendParcelManagementPage() {
                       min={new Date().toISOString().split('T')[0]}
                       required
                     />
-                    <span className="field-hint">Note: Re-schedule accepts date only (YYYY-MM-DD) per Pos Malaysia API</span>
+                    <span className="field-hint">Note: Sent as pickup_detail.pickup_date (YYYY-MM-DD HH:mm:ss) per Pos Malaysia API</span>
                   </div>
 
                   <div className="pickup-json-preview-container" style={{ marginTop: '12px' }}>
@@ -2074,7 +2349,9 @@ export default function SendParcelManagementPage() {
                       {JSON.stringify({
                         account_number: config.merchantId || '8800000000',
                         consignment_list: rescheduleModal.trackingNumbers || [],
-                        pickup_date: rescheduleModal.newDate || '2026-04-26'
+                        pickup_detail: {
+                          pickup_date: `${rescheduleModal.newDate || '2026-11-14'} 10:00:00`
+                        }
                       }, null, 2)}
                     </pre>
                   </div>

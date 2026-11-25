@@ -76,6 +76,16 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  cursor: not-allowed;
+  cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.home-add-to-cart-btn:hover {
+  background-color: #072242;
+  box-shadow: 0 2px 8px rgba(10, 48, 93, 0.25);
+}
+
+.home-add-to-cart-btn.added-success {
+  background-color: #059669;
+  color: #ffffff;
 }
