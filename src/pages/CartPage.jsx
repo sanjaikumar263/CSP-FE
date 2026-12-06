@@ -5,6 +5,7 @@ import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import './CartPage.css';
 
 const FREE_SHIPPING_THRESHOLD = 150;
@@ -19,7 +20,8 @@ export default function CartPage() {
     removeFromCart,
     clearCart
   } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth('customer');
+  const { showConfirm } = useDialog();
 
   const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
@@ -52,8 +54,8 @@ export default function CartPage() {
               <button
                 type="button"
                 className="cart-clear-btn-top"
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to remove all items from your shopping bag?')) {
+                onClick={async () => {
+                  if (await showConfirm('Are you sure you want to remove all items from your shopping bag?')) {
                     clearCart();
                   }
                 }}
@@ -67,8 +69,33 @@ export default function CartPage() {
             )}
           </div>
 
-          {/* Empty State */}
-          {cartCount === 0 ? (
+          {/* Sign-In Required State OR Empty State */}
+          {!isAuthenticated ? (
+            <div className="cart-page-empty-box">
+              <div className="cart-empty-bag-icon">
+                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="1.5">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <h2 className="empty-heading">Sign In to Access Your Shopping Bag</h2>
+              <p className="empty-subtext">
+                Add to Cart and Shopping Bag features are available exclusively for signed-in customers.
+              </p>
+              <div className="empty-actions-row">
+                <button
+                  type="button"
+                  className="empty-shop-now-btn"
+                  onClick={() => navigate('/login', { state: { from: { pathname: '/cart' } } })}
+                >
+                  Sign In / Register
+                </button>
+                <Link to="/products" className="empty-view-wishlist-btn">
+                  Explore Collections
+                </Link>
+              </div>
+            </div>
+          ) : cartCount === 0 ? (
             <div className="cart-page-empty-box">
               <div className="cart-empty-bag-icon">
                 <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="1.5">

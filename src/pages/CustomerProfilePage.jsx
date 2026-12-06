@@ -12,7 +12,7 @@ const MALAYSIAN_STATES = [
 
 export default function CustomerProfilePage() {
   const navigate = useNavigate();
-  const { user, updateProfile, matchOrders, logout, isAuthenticated } = useAuth();
+  const { user, updateProfile, matchOrders, logout, isAuthenticated, loading } = useAuth('customer');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -29,7 +29,7 @@ export default function CustomerProfilePage() {
   const [syncResult, setSyncResult] = useState(null);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!loading && !isAuthenticated) {
       navigate('/login', { replace: true });
       return;
     }
@@ -45,7 +45,7 @@ export default function CustomerProfilePage() {
         postalCode: defAddr.postalCode || ''
       });
     }
-  }, [user, isAuthenticated, navigate]);
+  }, [user, isAuthenticated, loading, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -227,7 +227,7 @@ export default function CustomerProfilePage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="profile-city-state-grid">
                 <div className="profile-form-group">
                   <label>City</label>
                   <input

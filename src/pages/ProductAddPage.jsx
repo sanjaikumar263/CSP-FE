@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
+import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
 import { compressImage } from '../utils/imageCompressor';
 import { getDepartmentHierarchy, findCategoryHierarchy } from '../data/categoriesData';
@@ -185,6 +186,7 @@ export default function ProductAddPage() {
   const [selectedCategories, setSelectedCategories] = useState(['Soft Silk & Pure Silks Sarees']);
   const [showExtraTags, setShowExtraTags] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { token } = useAuth('admin');
 
   // Color & Size Variant Management State
   const [colors, setColors] = useState([]);
@@ -596,6 +598,9 @@ export default function ProductAddPage() {
 
           const res = await fetch(`${API_BASE_URL}/upload`, {
             method: 'POST',
+            headers: {
+              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            },
             body: formData
           });
 
@@ -628,7 +633,10 @@ export default function ProductAddPage() {
       try {
         await fetch(`${API_BASE_URL}/upload`, {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({ public_id: targetThumb.public_id || targetThumb.src })
         });
       } catch (err) {
@@ -674,6 +682,9 @@ export default function ProductAddPage() {
 
       const res = await fetch(`${API_BASE_URL}/upload`, {
         method: 'PUT',
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
         body: formData
       });
 
@@ -828,7 +839,8 @@ export default function ProductAddPage() {
       const res = await fetch(url, {
         method,
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify(productPayload)
       });

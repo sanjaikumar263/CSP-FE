@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { API_BASE_URL } from '../config';
 import { compressImage } from '../utils/imageCompressor';
 import ImageCropperModal from '../components/ImageCropperModal';
@@ -11,6 +12,7 @@ import './BannerManagementPage.css';
 
 export default function BannerManagementPage() {
   const { token } = useAuth();
+  const { showAlert, showConfirm } = useDialog();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -214,11 +216,11 @@ export default function BannerManagementPage() {
         );
         setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        alert(data.message || 'Failed to upload cropped image');
+        showAlert(data.message || 'Failed to upload cropped image');
       }
     } catch (err) {
       console.error('Image upload error:', err);
-      alert('Error uploading cropped image to server');
+      showAlert('Error uploading cropped image to server');
     } finally {
       setCropperUploading(false);
     }
@@ -227,7 +229,7 @@ export default function BannerManagementPage() {
   const handleSaveBanner = async (e) => {
     e.preventDefault();
     if (!formData.image.trim()) {
-      alert('Please provide at least a Desktop Banner Image (or click Upload & Crop)');
+      showAlert('Please provide at least a Desktop Banner Image (or click Upload & Crop)');
       return;
     }
 
@@ -266,11 +268,11 @@ export default function BannerManagementPage() {
         setIsModalOpen(false);
         fetchBanners();
       } else {
-        alert(data.message || 'Failed to save banner');
+        showAlert(data.message || 'Failed to save banner');
       }
     } catch (err) {
       console.error('Error saving banner:', err);
-      alert('Failed to connect to server.');
+      showAlert('Failed to connect to server.');
     }
   };
 
@@ -289,7 +291,7 @@ export default function BannerManagementPage() {
       if (res.ok && data.success) {
         fetchBanners();
       } else {
-        alert(data.message || 'Failed to update status');
+        showAlert(data.message || 'Failed to update status');
       }
     } catch (err) {
       console.error('Toggle error:', err);
@@ -297,7 +299,7 @@ export default function BannerManagementPage() {
   };
 
   const handleDeleteBanner = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this banner slide?')) return;
+    if (!(await showConfirm('Are you sure you want to delete this banner slide?'))) return;
 
     try {
       const res = await fetch(`${API_BASE_URL}/banners/${id}`, {
@@ -310,7 +312,7 @@ export default function BannerManagementPage() {
       if (res.ok && data.success) {
         fetchBanners();
       } else {
-        alert(data.message || 'Failed to delete banner');
+        showAlert(data.message || 'Failed to delete banner');
       }
     } catch (err) {
       console.error('Delete error:', err);

@@ -24,7 +24,7 @@ export default function ProductDetailPage() {
   const [shareFeedback, setShareFeedback] = useState('');
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { addToCart, openCart } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth('customer');
   const [apiProduct, setApiProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -354,7 +354,7 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
-    if (!isVariantInStock) return;
+    if (!isAuthenticated || !isVariantInStock) return;
     addToCart(product, {
       selectedColor: activeColor,
       selectedSize: activeSize,
@@ -947,17 +947,19 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Action Buttons: Add to Cart (Top) & Buy It Now (Bottom in Website Navy Color) */}
+            {/* Action Buttons: Add to Cart (Logged-in Customer Only) & Buy It Now */}
             <div className="pd-actions-row">
-              <button
-                type="button"
-                className={`pd-add-to-cart-btn ${!isVariantInStock ? 'sold-out-btn' : (cartFeedback ? 'added-success' : '')}`}
-                disabled={!isVariantInStock}
-                onClick={handleAddToCart}
-                title={!isVariantInStock ? 'Sold out in this combination' : 'Add to Shopping Bag'}
-              >
-                {!isVariantInStock ? 'Out of Stock' : (cartFeedback ? '✓ Added to Cart!' : 'Add to Cart')}
-              </button>
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  className={`pd-add-to-cart-btn ${!isVariantInStock ? 'sold-out-btn' : (cartFeedback ? 'added-success' : '')}`}
+                  disabled={!isVariantInStock}
+                  onClick={handleAddToCart}
+                  title={!isVariantInStock ? 'Sold out in this combination' : 'Add to Shopping Bag'}
+                >
+                  {!isVariantInStock ? 'Out of Stock' : (cartFeedback ? '✓ Added to Cart!' : 'Add to Cart')}
+                </button>
+              )}
 
               <button
                 type="button"

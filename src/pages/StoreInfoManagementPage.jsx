@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { API_BASE_URL, BACKEND_URL } from '../config';
 import { compressImage } from '../utils/imageCompressor';
 import defaultOwnerImg from '../assets/owner_image_full.jpg';
@@ -9,6 +10,7 @@ import './StoreInfoManagementPage.css';
 
 export default function StoreInfoManagementPage() {
   const { token } = useAuth();
+  const { showAlert, showConfirm } = useDialog();
   const [activeTab, setActiveTab] = useState('contact'); // 'contact' | 'about' | 'timeline'
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -266,8 +268,8 @@ export default function StoreInfoManagementPage() {
     setFormData(prev => ({ ...prev, timeline: updated }));
   };
 
-  const handleRemoveTimelineMilestone = (index) => {
-    if (!window.confirm('Remove this timeline milestone?')) return;
+  const handleRemoveTimelineMilestone = async (index) => {
+    if (!(await showConfirm('Remove this timeline milestone?'))) return;
     const updated = [...(formData.timeline || [])];
     updated.splice(index, 1);
     setFormData(prev => ({ ...prev, timeline: updated }));
@@ -295,9 +297,9 @@ export default function StoreInfoManagementPage() {
     }));
   };
 
-  const handleRemoveSection = (secIdx) => {
+  const handleRemoveSection = async (secIdx) => {
     const sectionName = formData.customSections?.[secIdx]?.title || `Section #${secIdx + 1}`;
-    if (!window.confirm(`Are you sure you want to remove "${sectionName}"? All cards inside this section will also be deleted.`)) return;
+    if (!(await showConfirm(`Are you sure you want to remove "${sectionName}"? All cards inside this section will also be deleted.`))) return;
     const updated = [...(formData.customSections || [])];
     updated.splice(secIdx, 1);
     setFormData(prev => ({ ...prev, customSections: updated }));
@@ -329,8 +331,8 @@ export default function StoreInfoManagementPage() {
     }
   };
 
-  const handleRemoveCardFromSection = (secIdx, cardIdx) => {
-    if (!window.confirm('Remove this card from this section?')) return;
+  const handleRemoveCardFromSection = async (secIdx, cardIdx) => {
+    if (!(await showConfirm('Remove this card from this section?'))) return;
     const updated = [...(formData.customSections || [])];
     if (updated[secIdx] && updated[secIdx].cards) {
       const cards = [...updated[secIdx].cards];
@@ -404,8 +406,8 @@ export default function StoreInfoManagementPage() {
     setFormData(prev => ({ ...prev, branches: [...(prev.branches || []), newBranch] }));
   };
 
-  const handleRemoveBranch = (index) => {
-    if (!window.confirm('Are you sure you want to remove this branch showroom?')) return;
+  const handleRemoveBranch = async (index) => {
+    if (!(await showConfirm('Are you sure you want to remove this branch showroom?'))) return;
     const updated = [...(formData.branches || [])];
     updated.splice(index, 1);
     setFormData(prev => ({ ...prev, branches: updated }));
@@ -471,12 +473,12 @@ export default function StoreInfoManagementPage() {
     setFormData(prev => ({ ...prev, pickupAddresses: updated }));
   };
 
-  const handleRemovePickupAddress = (index) => {
+  const handleRemovePickupAddress = async (index) => {
     if ((formData.pickupAddresses || []).length <= 1) {
-      window.alert('At least one Pos Malaysia pickup address must remain configured.');
+      await showAlert('At least one Pos Malaysia pickup address must remain configured.');
       return;
     }
-    if (!window.confirm('Are you sure you want to remove this Pos Malaysia pickup address?')) return;
+    if (!(await showConfirm('Are you sure you want to remove this Pos Malaysia pickup address?'))) return;
     const updated = [...(formData.pickupAddresses || [])];
     const wasDefault = updated[index]?.isDefault;
     updated.splice(index, 1);

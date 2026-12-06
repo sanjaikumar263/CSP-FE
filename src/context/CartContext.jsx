@@ -1,46 +1,102 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth } from './AuthContext';
 
 const CartContext = createContext(null);
 
-const STORAGE_KEY = 'csp_cart_items';
+const LEGACY_STORAGE_KEY = 'csp_cart_items';
+const STORAGE_KEY_PREFIX = 'csp_cart_items_';
+
+function readCartFromStorage(storageKey) {
+  if (!storageKey) return [];
+  try {
+    const saved = localStorage.getItem(storageKey);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.error('Error loading cart from localStorage:', e);
+    return [];
+  }
+}
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      console.error('Error loading cart from localStorage:', e);
-      return [];
-    }
-  });
+  const { customerUser, isCustomerAuthenticated } = useAuth('customer');
+
+  // Unique storage key per logged-in customer; null for guests or non-customer sessions
+  const customerId = isCustomerAuthenticated
+    ? String(customerUser?._id || customerUser?.id || customerUser?.email || '').trim()
+    : '';
+  const storageKey = customerId ? `${STORAGE_KEY_PREFIX}${customerId}` : null;
+
+  const [cartState, setCartState] = useState(() => ({
+    ownerKey: storageKey,
+    items: readCartFromStorage(storageKey)
+  }));
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [lastAddedItem, setLastAddedItem] = useState(null);
 
-  // Sync to localStorage
+  // Remove any legacy shared guest cart key so items never bleed between users
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  // Reload isolated cart whenever the active customer session changes (login / logout / user switch)
+  useEffect(() => {
+    setCartState({
+      ownerKey: storageKey,
+      items: readCartFromStorage(storageKey)
+    });
+    setLastAddedItem(null);
+    if (!storageKey) {
+      setIsCartOpen(false);
+    }
+  }, [storageKey]);
+
+  // Persist cart only when state is synchronized with the active logged-in customer's key
+  useEffect(() => {
+    if (!storageKey || cartState.ownerKey !== storageKey) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(cartState.items));
     } catch (e) {
       console.error('Error saving cart to localStorage:', e);
     }
-  }, [cart]);
+  }, [cartState, storageKey]);
 
-  // Open & Close drawer helpers
-  const openCart = () => setIsCartOpen(true);
+  // Sync cart across tabs for the SAME logged-in customer only
+  useEffect(() => {
+    if (!storageKey) return;
+    const handleStorage = (e) => {
+      if (e.storageArea === localStorage && e.key === storageKey) {
+        setCartState({
+          ownerKey: storageKey,
+          items: readCartFromStorage(storageKey)
+        });
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [storageKey]);
+
+  // Expose active customer's cart items immediately (never leak previous user's items for even 1 render)
+  const cart = storageKey && cartState.ownerKey === storageKey ? cartState.items : [];
+
+  // Open & Close drawer helpers (only logged-in customers can open cart drawer)
+  const openCart = () => {
+    if (!isCustomerAuthenticated || !storageKey) return;
+    setIsCartOpen(true);
+  };
   const closeCart = () => setIsCartOpen(false);
 
   /**
-   * Add a product variant to cart
-   * @param {Object} product - Base product object
-   * @param {Object|string} optionsOrColor - Options object or color string
-   * @param {string} [optionalSize] - Size string if using positional args
-   * @param {number} [optionalQty] - Quantity number if using positional args
-   * @param {string} [optionalImage] - Image URL if using positional args
+   * Add a product variant to the logged-in customer's cart
    */
   const addToCart = (product, optionsOrColor = {}, optionalSize, optionalQty = 1, optionalImage, optionalColorCode, optionalSku) => {
-    if (!product) return;
+    if (!isCustomerAuthenticated || !storageKey) return false;
+    if (!product || product.inStock === false) return false;
 
     // Support both options object and positional arguments
     let selectedColor = '';
@@ -68,6 +124,9 @@ export function CartProvider({ children }) {
       sku = optionalSku || product.sku || '';
       stockQuantity = product.stockQuantity ?? 99;
     }
+
+    if (stockQuantity <= 0) return false;
+    quantity = Math.min(stockQuantity, quantity);
 
     const prodId = String(product.productId || product._id || product.id);
     const colorKey = selectedColor ? selectedColor.toLowerCase().replace(/\s+/g, '_') : 'default';
@@ -107,7 +166,8 @@ export function CartProvider({ children }) {
       quantity: quantity
     };
 
-    setCart(prevCart => {
+    setCartState(prevState => {
+      const prevCart = prevState.ownerKey === storageKey ? prevState.items : [];
       const existingIndex = prevCart.findIndex(item => item.id === compositeId);
       if (existingIndex > -1) {
         const updated = [...prevCart];
@@ -116,55 +176,71 @@ export function CartProvider({ children }) {
         updated[existingIndex] = {
           ...updated[existingIndex],
           quantity: newTotalQty,
-          image: image || updated[existingIndex].image, // refresh image if provided
+          image: image || updated[existingIndex].image,
           stockQuantity: stockQuantity
         };
-        return updated;
-      } else {
-        return [newItem, ...prevCart];
+        return { ownerKey: storageKey, items: updated };
       }
+      return { ownerKey: storageKey, items: [newItem, ...prevCart] };
     });
 
     setLastAddedItem(newItem);
     setIsCartOpen(true);
+    return true;
   };
 
   /**
    * Update quantity of an item in cart
    */
   const updateQuantity = (itemId, newQty) => {
+    if (!isCustomerAuthenticated || !storageKey) return;
     const qty = parseInt(newQty, 10);
     if (isNaN(qty) || qty <= 0) {
       removeFromCart(itemId);
       return;
     }
 
-    setCart(prev =>
-      prev.map(item => {
-        if (item.id === itemId) {
-          const maxStock = item.stockQuantity || 99;
-          return {
-            ...item,
-            quantity: Math.min(maxStock, Math.max(1, qty))
-          };
-        }
-        return item;
-      })
-    );
+    setCartState(prevState => {
+      const prevCart = prevState.ownerKey === storageKey ? prevState.items : [];
+      return {
+        ownerKey: storageKey,
+        items: prevCart.map(item => {
+          if (item.id === itemId) {
+            const maxStock = item.stockQuantity || 99;
+            return {
+              ...item,
+              quantity: Math.min(maxStock, Math.max(1, qty))
+            };
+          }
+          return item;
+        })
+      };
+    });
   };
 
   /**
    * Remove item from cart
    */
   const removeFromCart = (itemId) => {
-    setCart(prev => prev.filter(item => item.id !== itemId));
+    if (!isCustomerAuthenticated || !storageKey) return;
+    setCartState(prevState => {
+      const prevCart = prevState.ownerKey === storageKey ? prevState.items : [];
+      return {
+        ownerKey: storageKey,
+        items: prevCart.filter(item => item.id !== itemId)
+      };
+    });
   };
 
   /**
    * Clear all items in cart
    */
   const clearCart = () => {
-    setCart([]);
+    if (!storageKey) {
+      setCartState({ ownerKey: null, items: [] });
+      return;
+    }
+    setCartState({ ownerKey: storageKey, items: [] });
   };
 
   // Cart total count (sum of all quantities)
@@ -179,7 +255,7 @@ export function CartProvider({ children }) {
         cart,
         cartCount,
         cartSubtotal,
-        isCartOpen,
+        isCartOpen: Boolean(isCustomerAuthenticated && isCartOpen),
         setIsCartOpen,
         openCart,
         closeCart,

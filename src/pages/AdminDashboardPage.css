@@ -23,47 +23,31 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+.shell {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
-
-h1, h2, h3, .display {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-weight: 700;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(2, 132, 199, 0.3);
-  border-radius: 8px;
-}
-
-.shell {
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: 100vh;
   background-color: #F8FAFC;
+  color: #1E293B;
+}
+
+.shell h1, .shell h2, .shell h3, .shell .display {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  margin: 0;
+}
+
+.shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell button {
+  font-family: inherit;
+  cursor: pointer;
 }
 
 main {

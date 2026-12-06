@@ -223,3 +223,25 @@
   border-radius: 6px;
   border: 1px dashed #bbf7d0;
 }
+
+@media (max-width: 480px) {
+  .shipping-calc-header,
+  .shipping-calc-body {
+    padding: 16px;
+  }
+
+  .postcode-input-box {
+    flex-direction: column;
+  }
+
+  .calc-go-btn {
+    padding: 11px 16px;
+    width: 100%;
+  }
+
+  .dest-tag-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}

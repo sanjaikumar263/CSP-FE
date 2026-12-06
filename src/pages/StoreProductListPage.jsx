@@ -9,6 +9,7 @@ import { API_BASE_URL } from '../config';
 import { CATEGORY_TREE, getCategoriesByGender, isProductInCategory } from '../data/categoriesData';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import './StoreProductListPage.css';
 
 
@@ -140,6 +141,7 @@ export default function StoreProductListPage() {
   const [selectedGender, setSelectedGender] = useState(genderParam);
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth('customer');
   const [addedFeedbackMap, setAddedFeedbackMap] = useState({});
   const [cartCount, setCartCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -406,6 +408,7 @@ export default function StoreProductListPage() {
   const handleAddToCart = (e, prod) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated || prod.inStock === false || prod.stockQuantity <= 0) return;
     addToCart(prod, {
       selectedColor: prod.color || (Array.isArray(prod.colors) && prod.colors[0]?.name) || '',
       selectedSize: (Array.isArray(prod.sizes) && prod.sizes[0]) || '',
@@ -956,18 +959,23 @@ export default function StoreProductListPage() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        className={`add-to-collection-btn ${addedFeedbackMap[prod.id] ? 'added-success' : ''}`}
-                        onClick={(e) => handleAddToCart(e, prod)}
-                        title="Add to Shopping Bag"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                          <line x1="3" y1="6" x2="21" y2="6" />
-                        </svg>
-                        {addedFeedbackMap[prod.id] ? '✓ Added' : 'Add to Cart'}
-                      </button>
+                      {isAuthenticated && (
+                        <button
+                          type="button"
+                          className={`add-to-collection-btn ${addedFeedbackMap[prod.id] ? 'added-success' : ''}`}
+                          disabled={prod.inStock === false || prod.stockQuantity <= 0}
+                          onClick={(e) => handleAddToCart(e, prod)}
+                          title={prod.inStock === false || prod.stockQuantity <= 0 ? 'Out of Stock' : 'Add to Shopping Bag'}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                          </svg>
+                          {prod.inStock === false || prod.stockQuantity <= 0
+                            ? 'Out of Stock'
+                            : (addedFeedbackMap[prod.id] ? '✓ Added' : 'Add to Cart')}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1043,7 +1051,7 @@ export default function StoreProductListPage() {
               </div>
               <div className="service-text">
                 <div className="title">Free Shipping</div>
-                <div className="desc">On orders over MYR 100</div>
+                <div className="desc">On orders over MYR 150</div>
               </div>
             </div>
 

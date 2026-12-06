@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
+import { getStoredAdminToken } from '../context/AuthContext';
 import { sendParcelService, MALAYSIA_STATES, resolveMalaysiaPostcode } from '../services/sendParcelService';
 import AirwayBillModal from '../components/AirwayBillModal';
 import TrackingDetailsModal from '../components/TrackingDetailsModal';
@@ -505,7 +506,7 @@ export default function SendParcelManagementPage() {
 
     setPreviewLoading(true);
     try {
-      const token = localStorage.getItem('token') || '';
+      const token = getStoredAdminToken() || '';
       const result = await sendParcelService.previewPickupPayload({
         consignment_list: allTracking,
         pickup_date: pickupForm.pickupDate,
@@ -730,7 +731,7 @@ export default function SendParcelManagementPage() {
     setApiTestResult(null);
 
     try {
-      const token = localStorage.getItem('token') || '';
+      const token = getStoredAdminToken() || '';
       const result = await sendParcelService.testBackendAuth(token);
       setApiTestResult({
         success: result.success,

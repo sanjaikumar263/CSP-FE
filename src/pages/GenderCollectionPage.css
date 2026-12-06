@@ -511,6 +511,11 @@
   padding: 10px 14px;
 }
 
+.gp-card-actions .gp-btn-view:only-child {
+  flex: 1;
+  width: 100%;
+}
+
 .gp-btn-view {
   display: block;
   width: 100%;

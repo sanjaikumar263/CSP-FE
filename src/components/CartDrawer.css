@@ -62,7 +62,7 @@
 }
 
 .cart-drawer-title {
-  font-family: 'Cinzel', 'Playfair Display', serif, sans-serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -390,7 +390,7 @@
 }
 
 .empty-cart-title {
-  font-family: 'Cinzel', serif, sans-serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 18px;
   font-weight: 700;
   color: #1e293b;

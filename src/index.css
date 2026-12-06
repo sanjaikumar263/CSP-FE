@@ -1,15 +1,46 @@
 *{box-sizing:border-box; margin:0; padding:0;}
-body{-webkit-font-smoothing:antialiased;}
+body{
+  -webkit-font-smoothing:antialiased;
+  font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color:#FAF6F0;
+  color:#1C1917;
+}
 
-/* Disabled Action Buttons (Buy & Add to Cart) with Hover Tooltip */
+.container-inner {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (max-width: 640px) {
+  .container-inner {
+    padding: 0 14px;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0A305D;
+  outline-offset: 2px;
+}
+
+/* Disabled Action Buttons (Coming Soon Tooltip) */
 .disabled-action-btn,
-button:disabled.disabled-action-btn,
-button:disabled {
+button:disabled.disabled-action-btn {
   position: relative !important;
   cursor: not-allowed !important;
   opacity: 0.65 !important;
   pointer-events: auto !important;
   user-select: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .disabled-action-btn:hover {

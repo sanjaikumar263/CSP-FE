@@ -1,10 +1,10 @@
 /* CustomerProfilePage.css */
 .profile-page-container {
-  min-height: calc(100vh - 160px);
+  min-height: 100vh;
   background: #090e17;
   color: #ffffff;
   padding: 40px 20px 80px;
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .profile-inner {
@@ -157,7 +157,39 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  .profile-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
   .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .profile-page-container {
+    padding: 20px 14px 48px;
+  }
+  .profile-header-card {
+    padding: 20px 18px;
+  }
+  .profile-user-summary {
+    gap: 14px;
+  }
+  .profile-avatar {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+  }
+  .profile-section-card {
+    padding: 18px 16px;
+  }
+  .profile-section-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .profile-city-state-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -201,6 +233,12 @@
   color: #94a3b8;
 }
 
+.profile-city-state-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 .profile-form-group input,
 .profile-form-group select {
   width: 100%;
@@ -213,6 +251,22 @@
   outline: none;
   box-sizing: border-box;
   transition: border-color 0.2s;
+  color-scheme: dark;
+}
+
+.profile-form-group select option {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.profile-form-group input:-webkit-autofill,
+.profile-form-group input:-webkit-autofill:hover,
+.profile-form-group input:-webkit-autofill:focus,
+.profile-form-group select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0d1526 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  border-color: rgba(212, 175, 55, 0.35);
 }
 
 .profile-form-group input:focus,

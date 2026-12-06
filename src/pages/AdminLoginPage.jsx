@@ -12,7 +12,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { login, isAuthenticated, isAdmin } = useAuth();
+  const { login, isAuthenticated, isAdmin } = useAuth('admin');
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -38,9 +38,9 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await login(email.trim(), password);
+      const res = await login(email.trim(), password, rememberMe);
       if (res.success) {
-        navigate(from, { replace: true });
+        navigate(safeTarget, { replace: true });
       } else {
         setError(res.message || 'Login failed. Please check your credentials.');
       }
@@ -50,12 +50,6 @@ export default function AdminLoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const fillDemoCredentials = () => {
-    setEmail('admin@example.com');
-    setPassword('Admin@12345');
-    setError('');
   };
 
   return (

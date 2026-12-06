@@ -24,7 +24,7 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
   const [searchParams] = useSearchParams();
   const { wishlistCount } = useWishlist();
   const { cartCount, openCart } = useCart();
-  const { user, isAuthenticated, isCustomer, isAdmin } = useAuth();
+  const { user, isAuthenticated } = useAuth('customer');
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -202,21 +202,13 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
             </Link>
 
             {/* Customer Account / Sign In */}
-            {isAuthenticated && isCustomer ? (
+            {isAuthenticated ? (
               <Link to="/profile" className="action-btn desktop-only" aria-label="Customer Profile">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
                 <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
-              </Link>
-            ) : isAuthenticated && isAdmin ? (
-              <Link to="/admin/orders" className="action-btn desktop-only" aria-label="Admin Portal">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>Admin</span>
               </Link>
             ) : (
               <Link to="/login" className="action-btn desktop-only" aria-label="Customer Sign In">
@@ -228,22 +220,24 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               </Link>
             )}
 
-            <button
-              type="button"
-              className="action-btn cart-btn desktop-only"
-              aria-label="Shopping Bag"
-              onClick={openCart}
-            >
-              <div className="cart-icon-wrapper">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill={cartCount > 0 ? "rgba(10, 48, 93, 0.12)" : "none"} stroke="currentColor" strokeWidth="1.6">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
-                {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-              </div>
-              <span>Cart</span>
-            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="action-btn cart-btn desktop-only"
+                aria-label="Shopping Bag"
+                onClick={openCart}
+              >
+                <div className="cart-icon-wrapper">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill={cartCount > 0 ? "rgba(10, 48, 93, 0.12)" : "none"} stroke="currentColor" strokeWidth="1.6">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                  {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+                </div>
+                <span>Cart</span>
+              </button>
+            )}
 
             {/* Mobile Hamburger Toggle */}
             <button
@@ -320,21 +314,13 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               <span>Wishlist</span>
             </Link>
 
-            {isAuthenticated && isCustomer ? (
+            {isAuthenticated ? (
               <Link to="/profile" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
                 <span>Profile</span>
-              </Link>
-            ) : isAuthenticated && isAdmin ? (
-              <Link to="/admin/orders" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>Admin</span>
               </Link>
             ) : (
               <Link to="/login" className="mobile-quick-card" onClick={() => setMobileMenuOpen(false)}>
@@ -346,25 +332,27 @@ export default function Header({ initialSearchQuery = '', onSearchSubmit }) {
               </Link>
             )}
 
-            <button
-              type="button"
-              className="mobile-quick-card"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                openCart();
-              }}
-              aria-label="Shopping Bag"
-            >
-              <div className="cart-icon-wrapper">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill={cartCount > 0 ? "rgba(10, 48, 93, 0.12)" : "none"} stroke="currentColor" strokeWidth="1.8">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
-                {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-              </div>
-              <span>Cart</span>
-            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="mobile-quick-card"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openCart();
+                }}
+                aria-label="Shopping Bag"
+              >
+                <div className="cart-icon-wrapper">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill={cartCount > 0 ? "rgba(10, 48, 93, 0.12)" : "none"} stroke="currentColor" strokeWidth="1.8">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                  {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+                </div>
+                <span>Cart</span>
+              </button>
+            )}
           </div>
 
           <ul className="nav-menu">

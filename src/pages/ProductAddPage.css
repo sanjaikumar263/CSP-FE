@@ -5,18 +5,26 @@
   --wine:#991B1B; --wine-tint:#FEE2E2; --border:rgba(10,48,93,.12); --radius:6px;
 }
 *{box-sizing:border-box;}
-body{margin:0; background:var(--bg); color:var(--ink); font-family:'Plus Jakarta Sans', sans-serif; font-size:14px; line-height:1.5; overflow-x:hidden;}
-h1,h2,h3{font-family:'Cormorant Garamond', serif; font-weight:600; margin:0;}
-a{color:inherit; text-decoration:none;}
-button{font-family:inherit; cursor:pointer;}
-::-webkit-scrollbar{width:8px;height:8px;} ::-webkit-scrollbar-thumb{background:rgba(10,48,93,.2); border-radius:8px;}
-
 .shell {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
   background-color: #F8FAFC;
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
 }
+
+.shell h1, .shell h2, .shell h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  margin: 0;
+}
+
+.shell a { color: inherit; text-decoration: none; }
+.shell button { font-family: inherit; cursor: pointer; }
 
 main {
   min-width: 0;

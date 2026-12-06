@@ -522,7 +522,7 @@
   flex-shrink: 0;
 }
 
-.tab-btn {
+.modal-tabs-bar .tab-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -540,11 +540,11 @@
   transition: all 0.2s ease;
 }
 
-.tab-btn:hover {
+.modal-tabs-bar .tab-btn:hover {
   color: #0A305D;
 }
 
-.tab-btn.active {
+.modal-tabs-bar .tab-btn.active {
   color: #0A305D;
   border-bottom-color: #0A305D;
   font-weight: 700;

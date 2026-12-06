@@ -1,5 +1,6 @@
 // SendParcel PRO (Pos Malaysia) Client Service & Malaysia Logistics Engine
 import { API_BASE_URL } from '../config';
+import { getStoredAdminToken } from '../context/AuthContext';
 
 const STORAGE_KEY_SHIPMENTS = 'csp_sendparcel_shipments';
 const STORAGE_KEY_CONFIG = 'csp_sendparcel_config';
@@ -556,7 +557,7 @@ class SendParcelService {
     address
   }) {
     const config = this.getConfig();
-    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+    const token = getStoredAdminToken() || '';
 
     let targetTrackingNumbers = [...trackingNumbers];
     if (shipmentIds.length > 0) {
@@ -789,7 +790,7 @@ class SendParcelService {
    * Helper to execute authenticated courier API requests to backend
    */
   async _authFetch(endpoint, method = 'GET', body = null, token = null) {
-    const authToken = token || localStorage.getItem('token') || '';
+    const authToken = token || getStoredAdminToken() || '';
     const headers = {
       'Content-Type': 'application/json',
       ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
@@ -939,7 +940,7 @@ class SendParcelService {
    * High-Level: Re-schedule existing pickup in local storage & API
    */
   async reschedulePickup({ pickupRef, newDate, trackingNumbers = [] }) {
-    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+    const token = getStoredAdminToken() || '';
     const config = this.getConfig();
 
     // Call live backend
@@ -1016,7 +1017,7 @@ class SendParcelService {
    * High-Level: Cancel existing pickup in local storage & API
    */
   async cancelPickup({ pickupRef, trackingNumbers = [], reason = 'Cancelled by merchant' }) {
-    const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+    const token = getStoredAdminToken() || '';
     const config = this.getConfig();
 
     let liveResult = null;

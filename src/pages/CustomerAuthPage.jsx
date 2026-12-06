@@ -13,7 +13,7 @@ const MALAYSIAN_STATES = [
 export default function CustomerAuthPage({ defaultMode = 'login' }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, register, isAuthenticated, user } = useAuth();
+  const { login, register, isAuthenticated, user } = useAuth('customer');
 
   const [mode, setMode] = useState(() => {
     if (location.state?.reason === 'signup_required') return 'register';
@@ -37,17 +37,22 @@ export default function CustomerAuthPage({ defaultMode = 'login' }) {
     postalCode: ''
   });
 
-  // Redirect if already authenticated as customer or admin
+  // Redirect if already authenticated as a customer
   useEffect(() => {
     if (isAuthenticated && user) {
       const fromPath = location.state?.from?.pathname;
-      const safeFrom = (fromPath && fromPath !== '/login' && fromPath !== '/register') ? fromPath : null;
-      const redirectPath = safeFrom || (user.role === 'customer' ? '/profile' : '/admin/orders');
+      const safeFrom = (
+        fromPath &&
+        fromPath !== '/login' &&
+        fromPath !== '/register' &&
+        !fromPath.startsWith('/admin')
+      ) ? fromPath : null;
+      const redirectPath = safeFrom || '/profile';
       if (location.pathname !== redirectPath) {
         navigate(redirectPath, { replace: true });
       }
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, location.pathname, location.state, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -154,6 +159,15 @@ export default function CustomerAuthPage({ defaultMode = 'login' }) {
       <div className="auth-ambient-glow-2"></div>
 
       <div className="auth-card">
+        <div className="auth-top-nav">
+          <Link to="/" className="auth-home-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back to Store
+          </Link>
+        </div>
+
         <div className="auth-brand-badge">
           <div style={{ fontSize: '28px' }}>✨</div>
           <h1 className="auth-brand-title">Chennai Silk Palace</h1>

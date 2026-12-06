@@ -3,6 +3,7 @@ import AdminSidebar from '../components/AdminSidebar';
 import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { API_BASE_URL } from '../config';
 import { sendParcelService } from '../services/sendParcelService';
 import './AdminOrdersPage.css';
@@ -282,6 +283,7 @@ const KPI_ACTIVE_ALL = { order: 'ALL', payment: 'ALL' };
 
 export default function AdminOrdersPage() {
   const { token } = useAuth();
+  const { showConfirm } = useDialog();
 
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState({
@@ -471,9 +473,9 @@ export default function AdminOrdersPage() {
       return;
     }
     if (
-      !window.confirm(
+      !(await showConfirm(
         `Cancel order ${selectedOrder.orderNumber}? Stock will be restored in MongoDB.`
-      )
+      ))
     ) {
       return;
     }

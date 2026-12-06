@@ -8,7 +8,7 @@ export default function AdminSidebar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout } = useAuth('admin');
 
   const isActive = (path) => pathname === path;
 

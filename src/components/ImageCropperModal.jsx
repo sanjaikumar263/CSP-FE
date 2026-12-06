@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useDialog } from '../context/DialogContext';
 import './ImageCropperModal.css';
 
 const ASPECT_RATIOS = [
@@ -20,6 +21,7 @@ export default function ImageCropperModal({
   defaultRatioIndex = 0
 }) {
   const [activeRatioIndex, setActiveRatioIndex] = useState(defaultRatioIndex);
+  const { showAlert } = useDialog();
   const [resolvedSrc, setResolvedSrc] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -345,7 +347,7 @@ export default function ImageCropperModal({
       const sourceH = Math.min(imgNaturalSize.height - sourceY, crop.height * scaleY);
 
       if (sourceW <= 0 || sourceH <= 0) {
-        alert('Please select a valid area to crop.');
+        showAlert('Please select a valid area to crop.');
         return;
       }
 
@@ -380,7 +382,7 @@ export default function ImageCropperModal({
       exportCanvas.toBlob(
         (blob) => {
           if (!blob) {
-            alert('Failed to generate cropped image.');
+            showAlert('Failed to generate cropped image.');
             return;
           }
           const file = new File([blob], 'banner-cropped.jpg', {
@@ -422,7 +424,7 @@ export default function ImageCropperModal({
           0.92
         );
       } catch {
-        alert('Browser security prevents editing this external URL directly. Please select or upload the image file from your computer.');
+        showAlert('Browser security prevents editing this external URL directly. Please select or upload the image file from your computer.');
       }
     }
   };

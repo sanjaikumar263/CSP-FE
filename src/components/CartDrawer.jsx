@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import SafeImage from './SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import './CartDrawer.css';
@@ -20,7 +21,8 @@ export default function CartDrawer() {
     removeFromCart,
     clearCart
   } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth('customer');
+  const { showConfirm } = useDialog();
 
   // Close drawer on Escape key and disable body scroll when open
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function CartDrawer() {
     };
   }, [isCartOpen, closeCart]);
 
-  if (!isCartOpen) return null;
+  if (!isAuthenticated || !isCartOpen) return null;
 
   const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
@@ -286,8 +288,8 @@ export default function CartDrawer() {
               <button
                 type="button"
                 className="cart-clear-link"
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to empty your shopping bag?')) {
+                onClick={async () => {
+                  if (await showConfirm('Are you sure you want to empty your shopping bag?')) {
                     clearCart();
                   }
                 }}

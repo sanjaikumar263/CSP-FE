@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
+import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
 import { getGroupedCategoriesForAdmin } from '../data/categoriesData';
 import './ProductListPage.css';
@@ -10,6 +11,7 @@ const ADMIN_GROUPED_CATEGORIES = getGroupedCategoriesForAdmin();
 const STATUS_LABEL = { published: 'Published', draft: 'Draft', outofstock: 'Out of Stock' };
 
 export default function ProductListPage() {
+  const { token } = useAuth('admin');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
@@ -123,12 +125,17 @@ export default function ProductListPage() {
   const closeModal = () => setModal(null);
 
   const confirmDelete = async () => {
+    const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+
     const deleteProductImages = async (targetProd) => {
       if (targetProd?.img && targetProd.img.startsWith('http')) {
         try {
           await fetch(`${API_BASE_URL}/upload`, {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...authHeaders
+            },
             body: JSON.stringify({ public_id: targetProd.img })
           });
         } catch (e) {
@@ -142,7 +149,10 @@ export default function ProductListPage() {
       const targetProd = products.find(p => p.id === targetId);
       if (targetProd?._id) {
         try {
-          await fetch(`${API_BASE_URL}/products/${targetProd._id}`, { method: 'DELETE' });
+          await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+            method: 'DELETE',
+            headers: authHeaders
+          });
           await deleteProductImages(targetProd);
         } catch (e) {
           console.warn('API delete warning:', e);
@@ -155,7 +165,10 @@ export default function ProductListPage() {
         const targetProd = products.find(p => p.id === targetId);
         if (targetProd?._id) {
           try {
-            await fetch(`${API_BASE_URL}/products/${targetProd._id}`, { method: 'DELETE' });
+            await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+              method: 'DELETE',
+              headers: authHeaders
+            });
             await deleteProductImages(targetProd);
           } catch (e) {
             console.warn('API delete warning:', e);

@@ -1,14 +1,14 @@
 /* CustomerAuthPage.css - Premium Luxury Styling */
 .customer-auth-container {
-  min-height: calc(100vh - 160px);
+  min-height: 100vh;
   background: linear-gradient(135deg, #090e17 0%, #0d1527 50%, #151d33 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
   position: relative;
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
 }
 
 .auth-ambient-glow {
@@ -44,6 +44,34 @@
   padding: 36px 32px;
   position: relative;
   z-index: 2;
+}
+
+.auth-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
+
+.auth-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.auth-home-link:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  color: #f3e5ab;
+  background: rgba(212, 175, 55, 0.08);
 }
 
 .auth-brand-badge {
@@ -206,6 +234,22 @@
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
+  color-scheme: dark;
+}
+
+.form-group-customer select option {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.form-group-customer input:-webkit-autofill,
+.form-group-customer input:-webkit-autofill:hover,
+.form-group-customer input:-webkit-autofill:focus,
+.form-group-customer select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0d1526 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  border-color: rgba(212, 175, 55, 0.35);
 }
 
 .form-group-customer input:focus,
@@ -331,4 +375,24 @@
 
 .admin-portal-link:hover {
   color: #94a3b8;
+}
+
+@media (max-width: 560px) {
+  .customer-auth-container {
+    padding: 20px 14px;
+    align-items: flex-start;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+    border-radius: 16px;
+  }
+
+  .auth-brand-title {
+    font-size: 21px;
+  }
+
+  .address-row-grid {
+    grid-template-columns: 1fr;
+  }
 }
