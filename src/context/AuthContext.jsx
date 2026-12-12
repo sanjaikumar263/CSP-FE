@@ -411,6 +411,33 @@ export function AuthProvider({ children }) {
     }
   }, [customerToken]);
 
+  // Refresh current customer profile from server (e.g., after first-time checkout address save)
+  const refreshCustomer = useCallback(async () => {
+    if (!customerToken) return null;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/me`, {
+        headers: {
+          'Authorization': `Bearer ${customerToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!res.ok) return null;
+
+      const data = await res.json();
+      if (data.success && data.user && data.user.role === 'customer') {
+        setCustomerUser(data.user);
+        localStorage.setItem(CUSTOMER_USER_KEY, JSON.stringify(data.user));
+        return data.user;
+      }
+      return null;
+    } catch (err) {
+      console.warn('Customer profile refresh error:', err);
+      return null;
+    }
+  }, [customerToken]);
+
   // Explicit sync of guest orders to current customer account
   const matchOrders = useCallback(async () => {
     if (!customerToken) return { success: false, message: 'Please login first' };
@@ -447,6 +474,7 @@ export function AuthProvider({ children }) {
     logoutCustomer,
     register,
     updateProfile,
+    refreshCustomer,
     matchOrders,
 
     // Explicit Admin session
@@ -465,6 +493,7 @@ export function AuthProvider({ children }) {
     logoutCustomer,
     register,
     updateProfile,
+    refreshCustomer,
     matchOrders,
     adminToken,
     adminUser,

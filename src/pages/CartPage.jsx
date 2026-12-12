@@ -16,6 +16,7 @@ export default function CartPage() {
     cart,
     cartCount,
     cartSubtotal,
+    deliverySummary,
     updateQuantity,
     removeFromCart,
     clearCart
@@ -23,8 +24,9 @@ export default function CartPage() {
   const { isAuthenticated } = useAuth('customer');
   const { showConfirm } = useDialog();
 
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const freeShippingRemaining = deliverySummary.freeDeliveryRemaining;
+  const freeShippingPercent = deliverySummary.freeDeliveryPercent;
+  const isFreeUnlocked = deliverySummary.isFreeDeliveryThresholdMet;
 
   return (
     <div className="cart-page-container">
@@ -127,11 +129,11 @@ export default function CartPage() {
                     <span className="shipping-van-icon">🚚</span>
                     {freeShippingRemaining > 0 ? (
                       <span>
-                        Add <strong>MYR {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>Free Express Shipping</strong>!
+                        Add <strong>RM {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>FREE DELIVERY!</strong>
                       </span>
                     ) : (
                       <span className="free-unlocked-text">
-                        🎉 <strong>Congratulations!</strong> You qualify for <strong>Free Express Shipping</strong>.
+                        🎉 <strong>Congratulations! You&apos;ve unlocked FREE DELIVERY.</strong>
                       </span>
                     )}
                   </div>
@@ -198,6 +200,21 @@ export default function CartPage() {
                                 <span className="pill-val">{item.sku}</span>
                               </span>
                             )}
+
+                            <span
+                              className="variant-pill-tag"
+                              style={{
+                                backgroundColor: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#FEF3C7' : '#ECFDF5',
+                                color: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#92400E' : '#065F46',
+                                borderColor: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#FDE68A' : '#A7F3D0'
+                              }}
+                            >
+                              <span className="pill-val">
+                                {item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0
+                                  ? `🚚 Delivery: RM ${Number(item.deliveryCharge).toFixed(2)}`
+                                  : '🚚 Free Delivery'}
+                              </span>
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -278,16 +295,25 @@ export default function CartPage() {
 
                   <div className="summary-data-list">
                     <div className="summary-data-row">
-                      <span className="data-label">Bag Subtotal</span>
-                      <span className="data-val">MYR {cartSubtotal.toFixed(2)}</span>
+                      <span className="data-label">Subtotal</span>
+                      <span className="data-val">RM {cartSubtotal.toFixed(2)}</span>
                     </div>
 
                     <div className="summary-data-row">
-                      <span className="data-label">Estimated Shipping</span>
-                      <span className="data-val highlight-free">
-                        {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 'FREE' : 'Calculated at checkout'}
+                      <span className="data-label">Delivery Charges</span>
+                      <span className={`data-val ${deliverySummary.deliveryCharge === 0 ? 'highlight-free' : ''}`}>
+                        {deliverySummary.deliveryCharge === 0
+                          ? 'FREE (RM 0.00)'
+                          : `RM ${deliverySummary.deliveryCharge.toFixed(2)}`}
                       </span>
                     </div>
+
+                    {isFreeUnlocked && deliverySummary.freeDeliveryDiscount > 0 && (
+                      <div className="summary-data-row">
+                        <span className="data-label" style={{ color: '#059669' }}>Free Delivery Discount</span>
+                        <span className="data-val highlight-free">-RM {deliverySummary.freeDeliveryDiscount.toFixed(2)}</span>
+                      </div>
+                    )}
 
                     <div className="summary-data-row">
                       <span className="data-label">Tax</span>
@@ -297,8 +323,8 @@ export default function CartPage() {
                     <div className="summary-data-divider" />
 
                     <div className="summary-data-row total-row">
-                      <span className="total-label">Total Amount</span>
-                      <span className="total-val">MYR {cartSubtotal.toFixed(2)}</span>
+                      <span className="total-label">Grand Total</span>
+                      <span className="total-val">RM {deliverySummary.grandTotal.toFixed(2)}</span>
                     </div>
                   </div>
 

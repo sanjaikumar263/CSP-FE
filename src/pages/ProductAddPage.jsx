@@ -159,6 +159,8 @@ export default function ProductAddPage() {
   const replaceFileInputRef = useRef(null);
   const colorDirectInputRef = useRef(null);
   const toastTimeoutRef = useRef(null);
+  const submitHandlerRef = useRef(null);
+  const isSubmittingRef = useRef(false);
 
   const [isDragging, setIsDragging] = useState(false);
   const [thumbs, setThumbs] = useState([]);
@@ -178,6 +180,8 @@ export default function ProductAddPage() {
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [salePrice, setSalePrice] = useState('');
+  const [deliveryType, setDeliveryType] = useState('free'); // 'free' | 'paid'
+  const [deliveryCharge, setDeliveryCharge] = useState('');
   const [sku, setSku] = useState('');
   const [stockQuantity, setStockQuantity] = useState(0);
   const [gender, setGender] = useState('Women');
@@ -304,6 +308,14 @@ export default function ProductAddPage() {
             if (p.sizeChart && p.sizeChart.sections) {
               setSizeChart(p.sizeChart);
             }
+
+            const loadedDeliveryType = p.deliveryType === 'paid' ? 'paid' : 'free';
+            setDeliveryType(loadedDeliveryType);
+            setDeliveryCharge(
+              loadedDeliveryType === 'paid' && p.deliveryCharge !== undefined && p.deliveryCharge !== null
+                ? String(p.deliveryCharge)
+                : ''
+            );
 
             setThumbs(builtThumbs);
           }
@@ -768,6 +780,14 @@ export default function ProductAddPage() {
       return;
     }
 
+    if (deliveryType === 'paid') {
+      const parsedDelivery = parseFloat(deliveryCharge);
+      if (!deliveryCharge || isNaN(parsedDelivery) || parsedDelivery <= 0) {
+        showToast('Please enter a valid delivery charge amount in RM (greater than 0)', 'error', false);
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setStatus(targetStatus);
 
@@ -829,7 +849,9 @@ export default function ProductAddPage() {
       sizes: sizes,
       colorImages: colorImagesPayload,
       variants: formattedVariants,
-      sizeChart: sizeChart
+      sizeChart: sizeChart,
+      deliveryType: deliveryType,
+      deliveryCharge: deliveryType === 'paid' ? Number(parseFloat(deliveryCharge).toFixed(2)) : 0
     };
 
     const url = isEditMode ? `${API_BASE_URL}/products/${id}` : `${API_BASE_URL}/products`;
@@ -869,6 +891,23 @@ export default function ProductAddPage() {
       setIsSubmitting(false);
     }
   };
+
+  // Keep latest submit handler and submitting flag synced for Ctrl+S / Cmd+S shortcut
+  submitHandlerRef.current = () => handleSubmitProduct(status);
+  isSubmittingRef.current = isSubmitting;
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (isSubmittingRef.current) return;
+        submitHandlerRef.current?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Filtered thumbnails according to selected color tab
   const displayedThumbs = activeImageColorTab === 'ALL'
@@ -914,6 +953,7 @@ export default function ProductAddPage() {
               className="btn-gold"
               disabled={isSubmitting}
               onClick={() => handleSubmitProduct('published')}
+              title={isEditMode ? 'Update Product (Ctrl+S)' : 'Publish Product (Ctrl+S)'}
             >
               {isSubmitting
                 ? (isEditMode ? 'Updating...' : 'Publishing...')
@@ -1211,6 +1251,100 @@ export default function ProductAddPage() {
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* Delivery Charges Panel */}
+            <div className="panel">
+              <h3>Delivery Charges</h3>
+              <div className="phint">
+                Choose whether this product includes Free Delivery or a specific delivery charge in Malaysian Ringgit (RM). Orders reaching RM 150 or more automatically qualify for FREE DELIVERY.
+              </div>
+              <div className="two-col" style={{ marginBottom: deliveryType === 'paid' ? '16px' : '4px' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    padding: '14px 16px',
+                    borderRadius: '10px',
+                    border: deliveryType === 'free' ? '2px solid #0A305D' : '1px solid #CBD5E1',
+                    backgroundColor: deliveryType === 'free' ? '#F0F9FF' : '#FFFFFF',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="deliveryType"
+                    value="free"
+                    checked={deliveryType === 'free'}
+                    onChange={() => {
+                      setDeliveryType('free');
+                      setDeliveryCharge('');
+                    }}
+                    style={{ marginTop: '3px' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '14px' }}>Free Delivery</div>
+                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                      No additional delivery charge (RM 0) will be applied for this product.
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    padding: '14px 16px',
+                    borderRadius: '10px',
+                    border: deliveryType === 'paid' ? '2px solid #0A305D' : '1px solid #CBD5E1',
+                    backgroundColor: deliveryType === 'paid' ? '#F0F9FF' : '#FFFFFF',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="deliveryType"
+                    value="paid"
+                    checked={deliveryType === 'paid'}
+                    onChange={() => setDeliveryType('paid')}
+                    style={{ marginTop: '3px' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '14px' }}>Delivery Charges</div>
+                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                      Apply a custom delivery charge in RM for this product (waived if cart subtotal reaches RM 150+).
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              {deliveryType === 'paid' && (
+                <div className="field" style={{ maxWidth: '320px', marginTop: '8px' }}>
+                  <label htmlFor="pdeliverycharge">Delivery Charge Amount (RM) *</label>
+                  <div className="prefix-input">
+                    <span className="prefix-span">RM</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      id="pdeliverycharge"
+                      value={deliveryCharge}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setDeliveryCharge(val);
+                        }
+                      }}
+                      placeholder="10.00"
+                      style={{ paddingLeft: '54px' }}
+                    />
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '5px' }}>
+                    Charged once per unique product when cart subtotal is below RM 150.
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Colors, Sizes & Separate Stock Combinations Master Panel */}

@@ -15,6 +15,7 @@ export default function CartDrawer() {
     cart,
     cartCount,
     cartSubtotal,
+    deliverySummary,
     isCartOpen,
     closeCart,
     updateQuantity,
@@ -43,8 +44,8 @@ export default function CartDrawer() {
 
   if (!isAuthenticated || !isCartOpen) return null;
 
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const freeShippingRemaining = deliverySummary.freeDeliveryRemaining;
+  const freeShippingPercent = deliverySummary.freeDeliveryPercent;
 
   return (
     <div className="cart-drawer-portal">
@@ -80,11 +81,11 @@ export default function CartDrawer() {
         <div className="cart-drawer-shipping-meter">
           {freeShippingRemaining > 0 ? (
             <p className="shipping-meter-text">
-              Add <strong>MYR {freeShippingRemaining.toFixed(2)}</strong> more for <strong>Free Express Shipping</strong>!
+              Add <strong>RM {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>FREE DELIVERY!</strong>
             </p>
           ) : (
             <p className="shipping-meter-text free-unlocked">
-              🎉 <strong>Free Express Shipping</strong> unlocked!
+              🎉 <strong>Congratulations! You&apos;ve unlocked FREE DELIVERY.</strong>
             </p>
           )}
           <div className="shipping-progress-track">
@@ -232,14 +233,28 @@ export default function CartDrawer() {
           <div className="cart-drawer-footer">
             <div className="cart-summary-line subtotal-line">
               <span className="summary-label">Subtotal</span>
-              <span className="summary-value">MYR {cartSubtotal.toFixed(2)}</span>
+              <span className="summary-value">RM {cartSubtotal.toFixed(2)}</span>
             </div>
 
             <div className="cart-summary-line shipping-line">
-              <span className="summary-label">Shipping</span>
+              <span className="summary-label">Delivery Charges</span>
               <span className="summary-value highlight-shipping">
-                {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 'FREE' : 'Calculated at checkout'}
+                {deliverySummary.deliveryCharge === 0
+                  ? 'FREE (RM 0.00)'
+                  : `RM ${deliverySummary.deliveryCharge.toFixed(2)}`}
               </span>
+            </div>
+
+            {deliverySummary.isFreeDeliveryThresholdMet && deliverySummary.freeDeliveryDiscount > 0 && (
+              <div className="cart-summary-line shipping-line">
+                <span className="summary-label" style={{ color: '#059669' }}>Free Delivery Discount</span>
+                <span className="summary-value highlight-shipping">-RM {deliverySummary.freeDeliveryDiscount.toFixed(2)}</span>
+              </div>
+            )}
+
+            <div className="cart-summary-line subtotal-line" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '8px', marginTop: '4px' }}>
+              <span className="summary-label" style={{ fontWeight: 700 }}>Grand Total</span>
+              <span className="summary-value" style={{ fontWeight: 800 }}>RM {deliverySummary.grandTotal.toFixed(2)}</span>
             </div>
 
             <p className="cart-tax-notice">Taxes included. Discounts applied at checkout.</p>

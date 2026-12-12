@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useAuth } from './AuthContext';
+import { API_BASE_URL } from '../config';
+import { calculateCartDelivery, getItemDeliveryConfig } from '../utils/deliveryCalculator';
 
 const CartContext = createContext(null);
 
@@ -148,6 +150,8 @@ export function CartProvider({ children }) {
       originalPrice = typeof product.price === 'number' ? product.price : parseFloat(String(product.price).replace(/[^0-9.]/g, '')) || null;
     }
 
+    const deliveryCfg = getItemDeliveryConfig(product);
+
     const newItem = {
       id: compositeId,
       productId: prodId,
@@ -163,6 +167,8 @@ export function CartProvider({ children }) {
       sku: sku,
       stockQuantity: stockQuantity,
       category: product.category || '',
+      deliveryType: deliveryCfg.deliveryType,
+      deliveryCharge: deliveryCfg.deliveryCharge,
       quantity: quantity
     };
 
@@ -177,7 +183,9 @@ export function CartProvider({ children }) {
           ...updated[existingIndex],
           quantity: newTotalQty,
           image: image || updated[existingIndex].image,
-          stockQuantity: stockQuantity
+          stockQuantity: stockQuantity,
+          deliveryType: deliveryCfg.deliveryType,
+          deliveryCharge: deliveryCfg.deliveryCharge
         };
         return { ownerKey: storageKey, items: updated };
       }
@@ -243,11 +251,70 @@ export function CartProvider({ children }) {
     setCartState({ ownerKey: storageKey, items: [] });
   };
 
+  // Refresh latest product delivery configurations from backend for items in cart
+  const uniqueCartProductIdsKey = useMemo(() => {
+    const ids = Array.from(new Set(cart.map(item => String(item.productId || '')).filter(Boolean))).sort();
+    return ids.join(',');
+  }, [cart]);
+
+  useEffect(() => {
+    if (!storageKey || !uniqueCartProductIdsKey) return;
+    let cancelled = false;
+
+    const syncDeliveryConfigs = async () => {
+      const ids = uniqueCartProductIdsKey.split(',').filter(Boolean);
+      const updatesByProductId = new Map();
+
+      await Promise.all(
+        ids.map(async (prodId) => {
+          try {
+            const res = await fetch(`${API_BASE_URL}/products/${prodId}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            const prod = json?.data;
+            if (prod) {
+              updatesByProductId.set(prodId, getItemDeliveryConfig(prod));
+            }
+          } catch {
+            // Keep existing cart delivery settings if offline
+          }
+        })
+      );
+
+      if (cancelled || updatesByProductId.size === 0) return;
+
+      setCartState(prevState => {
+        if (prevState.ownerKey !== storageKey) return prevState;
+        let changed = false;
+        const nextItems = prevState.items.map(item => {
+          const fresh = updatesByProductId.get(String(item.productId || ''));
+          if (!fresh) return item;
+          if (item.deliveryType !== fresh.deliveryType || Number(item.deliveryCharge || 0) !== fresh.deliveryCharge) {
+            changed = true;
+            return {
+              ...item,
+              deliveryType: fresh.deliveryType,
+              deliveryCharge: fresh.deliveryCharge
+            };
+          }
+          return item;
+        });
+        return changed ? { ownerKey: storageKey, items: nextItems } : prevState;
+      });
+    };
+
+    syncDeliveryConfigs();
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey, uniqueCartProductIdsKey]);
+
   // Cart total count (sum of all quantities)
   const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
-  // Cart subtotal
-  const cartSubtotal = cart.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+  // Dynamic delivery breakdown & totals
+  const deliverySummary = useMemo(() => calculateCartDelivery(cart), [cart]);
+  const cartSubtotal = deliverySummary.subtotal;
 
   return (
     <CartContext.Provider
@@ -255,6 +322,7 @@ export function CartProvider({ children }) {
         cart,
         cartCount,
         cartSubtotal,
+        deliverySummary,
         isCartOpen: Boolean(isCustomerAuthenticated && isCartOpen),
         setIsCartOpen,
         openCart,

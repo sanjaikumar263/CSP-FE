@@ -981,7 +981,11 @@ export default function ProductDetailPage() {
                   <circle cx="5.5" cy="18.5" r="2.5"></circle>
                   <circle cx="18.5" cy="18.5" r="2.5"></circle>
                 </svg>
-                <span>Free Shipping on Orders above MYR 150</span>
+                <span>
+                  {product?.deliveryType === 'paid' && Number(product?.deliveryCharge) > 0
+                    ? <>Delivery Charge: <strong>RM {Number(product.deliveryCharge).toFixed(2)}</strong> (FREE on orders RM 150+)</>
+                    : <><strong>Free Delivery</strong> on this product • FREE delivery on all orders RM 150+</>}
+                </span>
               </div>
               <div className="shipping-perk-item">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

@@ -12,8 +12,8 @@ import './CheckoutPage.css';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { cart, cartSubtotal, clearCart } = useCart();
-  const { user, token, isAuthenticated, loading } = useAuth();
+  const { cart, cartSubtotal, deliverySummary, clearCart } = useCart();
+  const { user, token, isAuthenticated, loading, refreshCustomer } = useAuth();
 
   // Form State
   const [formData, setFormData] = useState({
@@ -75,11 +75,13 @@ export default function CheckoutPage() {
     }
   };
 
-  // Shipping Rate Calculation (Free >= 150 MYR, else 8.50 MYR standard delivery)
+  // Product-Based Delivery Charge Calculation (Free >= RM 150 subtotal, else sum of unique product delivery charges)
   const selectedServiceCode = 'POS_LAJU_DOM';
-  const isFreeStandardShipping = cartSubtotal >= 150;
-  const shippingCost = isFreeStandardShipping ? 0.00 : 8.50;
-  const grandTotal = Number((cartSubtotal + shippingCost).toFixed(2));
+  const isFreeStandardShipping = deliverySummary.isFreeDeliveryThresholdMet;
+  const shippingCost = deliverySummary.deliveryCharge;
+  const freeDeliveryDiscount = deliverySummary.freeDeliveryDiscount;
+  const freeDeliveryRemaining = deliverySummary.freeDeliveryRemaining;
+  const grandTotal = deliverySummary.grandTotal;
 
   // Estimated delivery within 4-5 days calculation with milestone chart
   const getDeliveryDateRange = () => {
@@ -272,6 +274,11 @@ export default function CheckoutPage() {
         localStorage.setItem('csp_customer_orders', JSON.stringify(storedOrders));
       } catch (err) {
         console.warn('Local storage order caching error:', err);
+      }
+
+      // Sync customer profile so newly saved first-time shipping address appears immediately
+      if (data.addressSavedToProfile && refreshCustomer) {
+        refreshCustomer();
       }
 
       // Clear Cart on successful order creation
@@ -976,34 +983,48 @@ export default function CheckoutPage() {
                 <div className="summary-calc-section">
                   <div className="calc-row">
                     <span>Subtotal:</span>
-                    <span>MYR {cartSubtotal.toFixed(2)}</span>
+                    <span>RM {cartSubtotal.toFixed(2)}</span>
                   </div>
 
                   <div className="calc-row">
-                    <span>Shipping (Pos Laju):</span>
+                    <span>Delivery Charges:</span>
                     <span>
                       {shippingCost === 0 ? (
-                        <strong className="text-emerald">FREE</strong>
+                        <strong className="text-emerald">FREE (RM 0.00)</strong>
                       ) : (
-                        `MYR ${shippingCost.toFixed(2)}`
+                        `RM ${shippingCost.toFixed(2)}`
                       )}
                     </span>
                   </div>
+
+                  {isFreeStandardShipping && freeDeliveryDiscount > 0 && (
+                    <div className="calc-row" style={{ color: '#059669', fontWeight: 600 }}>
+                      <span>Free Delivery Discount:</span>
+                      <span>-RM {freeDeliveryDiscount.toFixed(2)}</span>
+                    </div>
+                  )}
 
                   <div className="summary-delivery-estimate-pill">
                     <span className="estimate-dot"></span>
                     <span>Delivery: <strong>Within 4-5 Days</strong> ({deliveryRange.rangeText})</span>
                   </div>
 
-                  {cartSubtotal >= 150 && (
+                  {isFreeStandardShipping ? (
                     <div className="free-shipping-applied-badge">
-                      ✓ Free Express Shipping Applied (Orders &gt; MYR 150)
+                      🎉 Congratulations! You&apos;ve unlocked FREE DELIVERY.
+                    </div>
+                  ) : (
+                    <div
+                      className="free-shipping-applied-badge"
+                      style={{ backgroundColor: '#FFFBEB', color: '#92400E', borderColor: '#FDE68A' }}
+                    >
+                      🚚 Add <strong>RM {freeDeliveryRemaining.toFixed(2)}</strong> more to get <strong>FREE DELIVERY!</strong>
                     </div>
                   )}
 
                   <div className="calc-row grand-total-row">
-                    <span>Total Amount (COD):</span>
-                    <span className="grand-amount">MYR {grandTotal.toFixed(2)}</span>
+                    <span>Grand Total (COD):</span>
+                    <span className="grand-amount">RM {grandTotal.toFixed(2)}</span>
                   </div>
                 </div>
 
