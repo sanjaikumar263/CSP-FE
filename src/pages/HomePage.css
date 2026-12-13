@@ -2,8 +2,6 @@
    HomePage.css - Styled according to Design - 1.png
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
   --primary-maroon: #0a305d;
   --maroon-dark: #0e1b38;
@@ -23,43 +21,31 @@
   --font-sans: 'Plus Jakarta Sans', sans-serif;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
+.home-page-container {
+  width: 100%;
+  overflow-x: hidden;
   background-color: var(--bg-cream);
   color: var(--text-dark);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
 }
 
-.home-page-container {
-  width: 100%;
-  overflow-x: hidden;
-}
-
-.container-inner {
+.home-page-container .container-inner {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
-a {
+.home-page-container a {
   text-decoration: none;
   color: inherit;
   transition: all 0.25s ease;
 }
 
-button {
+.home-page-container button {
   font-family: inherit;
   cursor: pointer;
-  border: none;
-  background: none;
 }
 
 /* Header styles are managed exclusively in components/Header.css */

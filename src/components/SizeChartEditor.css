@@ -1,5 +1,8 @@
 /* Size Chart Editor Styles */
 .size-chart-editor-card {
+  contain: inline-size;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #E2E8F0;
   border-radius: 12px;
@@ -351,6 +354,9 @@
 
 /* Editable Table */
 .sce-table-scroll {
+  contain: inline-size;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   background: #ffffff;

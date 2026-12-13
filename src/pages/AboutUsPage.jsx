@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import shopImg from '../assets/Shop Image.png';
+import shopImg from '../assets/shop_image_optimized.jpg';
 import ownerImg from '../assets/owner_image_full.jpg';
 import Header from '../components/Header';
 import Footer from '../components/Footer';

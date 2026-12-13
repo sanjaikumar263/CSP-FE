@@ -1,0 +1,210 @@
+/* Global API Error & Status Toaster */
+
+.csp-toast-viewport {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.csp-toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #dc2626;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.08);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  animation: cspToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.csp-toast-error {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.csp-toast-success {
+  border-left-color: #16a34a;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.csp-toast-warning {
+  border-left-color: #d97706;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.csp-toast-info {
+  border-left-color: #0a305d;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.csp-toast-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.csp-toast-error .csp-toast-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.csp-toast-success .csp-toast-icon {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.csp-toast-warning .csp-toast-icon {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.csp-toast-info .csp-toast-icon {
+  background: #dbeafe;
+  color: #0a305d;
+}
+
+.csp-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.csp-toast-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.csp-toast-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.csp-toast-error .csp-toast-title {
+  color: #991b1b;
+}
+
+.csp-toast-status {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+}
+
+.csp-toast-msg {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: #334155;
+  word-break: break-word;
+}
+
+.csp-toast-error .csp-toast-msg {
+  color: #7f1d1d;
+}
+
+.csp-toast-close {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.csp-toast-close:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+.csp-toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(220, 38, 38, 0.45);
+  transform-origin: left center;
+  animation: cspToastShrink linear forwards;
+}
+
+.csp-toast-success .csp-toast-progress {
+  background: rgba(22, 163, 74, 0.45);
+}
+
+.csp-toast-warning .csp-toast-progress {
+  background: rgba(217, 119, 6, 0.45);
+}
+
+.csp-toast-info .csp-toast-progress {
+  background: rgba(10, 48, 93, 0.45);
+}
+
+.csp-toast:hover .csp-toast-progress {
+  animation-play-state: paused;
+}
+
+@keyframes cspToastIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes cspToastShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 520px) {
+  .csp-toast-viewport {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+}

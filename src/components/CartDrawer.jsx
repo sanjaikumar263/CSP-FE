@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import SafeImage from './SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import './CartDrawer.css';
@@ -8,16 +10,20 @@ import './CartDrawer.css';
 const FREE_SHIPPING_THRESHOLD = 150;
 
 export default function CartDrawer() {
+  const navigate = useNavigate();
   const {
     cart,
     cartCount,
     cartSubtotal,
+    deliverySummary,
     isCartOpen,
     closeCart,
     updateQuantity,
     removeFromCart,
     clearCart
   } = useCart();
+  const { isAuthenticated } = useAuth('customer');
+  const { showConfirm } = useDialog();
 
   // Close drawer on Escape key and disable body scroll when open
   useEffect(() => {
@@ -36,10 +42,10 @@ export default function CartDrawer() {
     };
   }, [isCartOpen, closeCart]);
 
-  if (!isCartOpen) return null;
+  if (!isAuthenticated || !isCartOpen) return null;
 
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const freeShippingRemaining = deliverySummary.freeDeliveryRemaining;
+  const freeShippingPercent = deliverySummary.freeDeliveryPercent;
 
   return (
     <div className="cart-drawer-portal">
@@ -75,11 +81,11 @@ export default function CartDrawer() {
         <div className="cart-drawer-shipping-meter">
           {freeShippingRemaining > 0 ? (
             <p className="shipping-meter-text">
-              Add <strong>MYR {freeShippingRemaining.toFixed(2)}</strong> more for <strong>Free Express Shipping</strong>!
+              Add <strong>RM {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>FREE DELIVERY!</strong>
             </p>
           ) : (
             <p className="shipping-meter-text free-unlocked">
-              🎉 <strong>Free Express Shipping</strong> unlocked!
+              🎉 <strong>Congratulations! You&apos;ve unlocked FREE DELIVERY.</strong>
             </p>
           )}
           <div className="shipping-progress-track">
@@ -227,27 +233,59 @@ export default function CartDrawer() {
           <div className="cart-drawer-footer">
             <div className="cart-summary-line subtotal-line">
               <span className="summary-label">Subtotal</span>
-              <span className="summary-value">MYR {cartSubtotal.toFixed(2)}</span>
+              <span className="summary-value">RM {cartSubtotal.toFixed(2)}</span>
             </div>
 
             <div className="cart-summary-line shipping-line">
-              <span className="summary-label">Shipping</span>
+              <span className="summary-label">Delivery Charges</span>
               <span className="summary-value highlight-shipping">
-                {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 'FREE' : 'Calculated at checkout'}
+                {deliverySummary.deliveryCharge === 0
+                  ? 'FREE (RM 0.00)'
+                  : `RM ${deliverySummary.deliveryCharge.toFixed(2)}`}
               </span>
+            </div>
+
+            {deliverySummary.isFreeDeliveryThresholdMet && deliverySummary.freeDeliveryDiscount > 0 && (
+              <div className="cart-summary-line shipping-line">
+                <span className="summary-label" style={{ color: '#059669' }}>Free Delivery Discount</span>
+                <span className="summary-value highlight-shipping">-RM {deliverySummary.freeDeliveryDiscount.toFixed(2)}</span>
+              </div>
+            )}
+
+            <div className="cart-summary-line subtotal-line" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '8px', marginTop: '4px' }}>
+              <span className="summary-label" style={{ fontWeight: 700 }}>Grand Total</span>
+              <span className="summary-value" style={{ fontWeight: 800 }}>RM {deliverySummary.grandTotal.toFixed(2)}</span>
             </div>
 
             <p className="cart-tax-notice">Taxes included. Discounts applied at checkout.</p>
 
             <div className="cart-drawer-btn-stack">
+              {!isAuthenticated && (
+                <div className="drawer-auth-notice">
+                  <span>🔒</span>
+                  <span>Sign up required to place an order</span>
+                </div>
+              )}
+
               <button
                 type="button"
                 className="cart-checkout-btn"
                 onClick={() => {
-                  alert(`Thank you for shopping at Chennai Silk Palace! Checkout integration is configured for direct order processing. (Order Total: MYR ${cartSubtotal.toFixed(2)})`);
+                  closeCart();
+                  if (!isAuthenticated) {
+                    navigate('/register', {
+                      state: {
+                        from: { pathname: '/checkout' },
+                        reason: 'signup_required',
+                        message: 'Please create an account or sign in to complete your order.'
+                      }
+                    });
+                  } else {
+                    navigate('/checkout');
+                  }
                 }}
               >
-                <span>Proceed to Checkout</span>
+                <span>{isAuthenticated ? 'Proceed to Checkout' : 'Sign Up to Checkout'}</span>
                 <span className="checkout-btn-arrow">→</span>
               </button>
 
@@ -265,8 +303,8 @@ export default function CartDrawer() {
               <button
                 type="button"
                 className="cart-clear-link"
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to empty your shopping bag?')) {
+                onClick={async () => {
+                  if (await showConfirm('Are you sure you want to empty your shopping bag?')) {
                     clearCart();
                   }
                 }}

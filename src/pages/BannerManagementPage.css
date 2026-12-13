@@ -257,7 +257,7 @@
 
 /* Modal Overlay & Form */
 
-.modal-overlay {
+.banner-page-container .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -273,7 +273,7 @@
   animation: fadeIn 0.25s ease;
 }
 
-.modal-card {
+.banner-page-container .modal-card {
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 16px;
@@ -286,7 +286,7 @@
   color: #1E293B;
 }
 
-.modal-header {
+.banner-page-container .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -295,14 +295,14 @@
   padding-bottom: 16px;
 }
 
-.modal-header h2 {
+.banner-page-container .modal-header h2 {
   font-size: 1.4rem;
   font-weight: 700;
   color: #0F172A;
   margin: 0;
 }
 
-.modal-close-btn {
+.banner-page-container .modal-close-btn {
   background: none;
   border: none;
   color: #64748B;
@@ -312,22 +312,22 @@
   font-size: 18px;
 }
 
-.modal-close-btn:hover {
+.banner-page-container .modal-close-btn:hover {
   color: #0F172A;
   background: #F1F5F9;
 }
 
-.form-grid-2 {
+.banner-page-container .form-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 
-.form-group {
+.banner-page-container .form-group {
   margin-bottom: 18px;
 }
 
-.form-group label {
+.banner-page-container .form-group label {
   display: block;
   font-size: 0.85rem;
   font-weight: 700;
@@ -376,7 +376,7 @@
   object-fit: cover;
 }
 
-.modal-footer {
+.banner-page-container .modal-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -386,7 +386,7 @@
   border-top: 1px solid #E2E8F0;
 }
 
-.btn-cancel {
+.banner-page-container .btn-cancel {
   background: #F1F5F9;
   color: #475569;
   border: 1px solid #CBD5E1;
@@ -412,4 +412,33 @@
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@media (max-width: 820px) {
+  .banner-content-area {
+    padding: 68px 16px 40px;
+  }
+
+  .banner-header {
+    padding: 18px;
+  }
+
+  .banners-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  .banner-page-container .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .banner-page-container .modal-card {
+    padding: 20px 16px;
+  }
+
+  .banner-card-actions {
+    flex-wrap: wrap;
+  }
 }

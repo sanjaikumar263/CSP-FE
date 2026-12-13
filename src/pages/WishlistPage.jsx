@@ -5,14 +5,19 @@ import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { getProductPriceInfo } from '../utils/priceUtils';
 import './WishlistPage.css';
 
 export default function WishlistPage() {
   const { wishlist, wishlistCount, removeFromWishlist, clearWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth('customer');
+  const { showConfirm } = useDialog();
 
   const handleAddToCartFromWishlist = (item) => {
+    if (!isAuthenticated) return;
     addToCart(item, {
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
@@ -53,8 +58,8 @@ export default function WishlistPage() {
                 <button
                   type="button"
                   className="wishlist-clear-all-btn"
-                  onClick={() => {
-                    if (window.confirm('Are you sure you want to clear your entire wishlist?')) {
+                  onClick={async () => {
+                    if (await showConfirm('Are you sure you want to clear your entire wishlist?')) {
                       clearWishlist();
                     }
                   }}
@@ -178,19 +183,21 @@ export default function WishlistPage() {
                       </div>
 
                       <div className="wishlist-card-actions">
-                        <button
-                          type="button"
-                          className="wishlist-add-cart-btn disabled-action-btn"
-                          disabled
-                          title="Coming Soon"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                            <line x1="3" y1="6" x2="21" y2="6" />
-                            <path d="M16 10a4 4 0 0 1-8 0" />
-                          </svg>
-                          Add to Cart
-                        </button>
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            className="wishlist-add-cart-btn active-cart-btn"
+                            onClick={() => handleAddToCartFromWishlist(item)}
+                            title="Move to Shopping Bag"
+                          >
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                              <line x1="3" y1="6" x2="21" y2="6" />
+                              <path d="M16 10a4 4 0 0 1-8 0" />
+                            </svg>
+                            Add to Cart
+                          </button>
+                        )}
 
                         <button
                           type="button"

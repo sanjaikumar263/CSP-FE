@@ -628,10 +628,10 @@
     stroke: #0a305d;
   }
 
-  /* Quick action cards inside mobile drawer (Wishlist, Admin, Cart) */
+  /* Quick action cards inside mobile drawer (Orders, Wishlist, Profile/Sign In, Cart) */
   .mobile-drawer-quick-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
     gap: 8px;
     width: 100%;
     margin-bottom: 16px;

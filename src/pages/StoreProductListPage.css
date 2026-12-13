@@ -1022,6 +1022,12 @@
   border-color: var(--primary-maroon, #0a305d);
 }
 
+.add-to-collection-btn.added-success {
+  background-color: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
 /* Empty State */
 .store-no-results {
   text-align: center;

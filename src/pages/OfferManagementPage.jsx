@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { API_BASE_URL, BACKEND_URL } from '../config';
 import { compressImage } from '../utils/imageCompressor';
 import womenBanner from '../assets/women_banner.jpg';
@@ -9,6 +10,7 @@ import './OfferManagementPage.css';
 
 export default function OfferManagementPage() {
   const { token } = useAuth();
+  const { showConfirm } = useDialog();
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -221,7 +223,7 @@ const OFFER_PLACEHOLDER_PRESETS = [
   };
 
   const handleDelete = async (offerId) => {
-    if (!window.confirm('Are you sure you want to delete this offer?')) return;
+    if (!(await showConfirm('Are you sure you want to delete this offer?'))) return;
     try {
       const res = await fetch(`${API_BASE_URL}/offers/${offerId}`, {
         method: 'DELETE',

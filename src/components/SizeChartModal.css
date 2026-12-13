@@ -25,14 +25,17 @@
 
 .scm-modal-card {
   background: #ffffff;
-  width: 100%;
-  max-width: 960px;
-  max-height: 90vh;
+  width: min(92vw, 780px);
+  max-width: 780px;
+  max-height: 86vh;
   border-radius: 16px;
-  box-shadow: 0 25px 50px -12px rgba(10, 48, 93, 0.35), 0 0 0 1px rgba(10, 48, 93, 0.08);
+  box-shadow: 0 25px 60px -15px rgba(10, 48, 93, 0.35), 0 0 0 1px rgba(10, 48, 93, 0.08);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  contain: layout paint;
+  max-width: 100%;
+  box-sizing: border-box;
   animation: scmSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   border: 1px solid #E2E8F0;
 }
@@ -198,25 +201,31 @@
 
 /* Modal Body Content */
 .scm-body-content {
-  padding: 20px 30px 24px;
+  padding: 20px 24px 24px;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
   background: #FFFFFF;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
 }
 
-/* Multi-Table Grid Layout */
+/* Contained Tables Stack */
 .scm-tables-grid {
-  display: grid;
-  gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   margin-bottom: 24px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-.scm-tables-grid.multi-col {
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-}
-
+.scm-tables-grid.multi-col,
 .scm-tables-grid.single-col {
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .scm-section-card {
@@ -224,9 +233,14 @@
   border: 1px solid #CBD5E1;
   border-top: 3px solid #0A305D;
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   position: relative;
   box-shadow: 0 4px 12px rgba(10, 48, 93, 0.04);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .scm-section-header-title {
@@ -252,14 +266,21 @@
 }
 
 .scm-table-scroll-wrapper {
+  contain: inline-size;
   overflow-x: auto;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
   border-radius: 8px;
   border: 1px solid #E2E8F0;
+  background: #FFFFFF;
 }
 
 .scm-measurement-table {
   width: 100%;
+  min-width: 480px;
+  table-layout: auto;
   border-collapse: collapse;
   text-align: center;
   font-size: 13px;
@@ -268,6 +289,9 @@
 
 .scm-measurement-table thead tr {
   background: #F8FAFC;
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .scm-measurement-table th {

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
+import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
 import { getGroupedCategoriesForAdmin } from '../data/categoriesData';
 import { getProductPriceInfo } from '../utils/priceUtils';
@@ -11,6 +12,7 @@ const ADMIN_GROUPED_CATEGORIES = getGroupedCategoriesForAdmin();
 const STATUS_LABEL = { published: 'Published', draft: 'Draft', outofstock: 'Out of Stock' };
 
 export default function ProductListPage() {
+  const { token } = useAuth('admin');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
@@ -132,12 +134,17 @@ export default function ProductListPage() {
   const closeModal = () => setModal(null);
 
   const confirmDelete = async () => {
+    const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+
     const deleteProductImages = async (targetProd) => {
       if (targetProd?.img && targetProd.img.startsWith('http')) {
         try {
           await fetch(`${API_BASE_URL}/upload`, {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...authHeaders
+            },
             body: JSON.stringify({ public_id: targetProd.img })
           });
         } catch (e) {
@@ -149,30 +156,56 @@ export default function ProductListPage() {
     if (modal?.type === 'single') {
       const targetId = modal.id;
       const targetProd = products.find(p => p.id === targetId);
+      let deletedOk = true;
       if (targetProd?._id) {
         try {
-          await fetch(`${API_BASE_URL}/products/${targetProd._id}`, { method: 'DELETE' });
-          await deleteProductImages(targetProd);
+          const res = await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+            method: 'DELETE',
+            headers: authHeaders
+          });
+          if (res.ok) {
+            await deleteProductImages(targetProd);
+          } else {
+            deletedOk = false;
+          }
         } catch (e) {
           console.warn('API delete warning:', e);
+          deletedOk = false;
         }
       }
-      setProducts(ps => ps.filter(p => p.id !== targetId));
-      setSelected(s => { const n = new Set(s); n.delete(targetId); return n; });
+      if (deletedOk) {
+        setProducts(ps => ps.filter(p => p.id !== targetId));
+        setSelected(s => { const n = new Set(s); n.delete(targetId); return n; });
+      }
     } else {
+      const deletedIds = new Set();
       for (const targetId of selected) {
         const targetProd = products.find(p => p.id === targetId);
         if (targetProd?._id) {
           try {
-            await fetch(`${API_BASE_URL}/products/${targetProd._id}`, { method: 'DELETE' });
-            await deleteProductImages(targetProd);
+            const res = await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+              method: 'DELETE',
+              headers: authHeaders
+            });
+            if (res.ok) {
+              deletedIds.add(targetId);
+              await deleteProductImages(targetProd);
+            }
           } catch (e) {
             console.warn('API delete warning:', e);
           }
+        } else {
+          deletedIds.add(targetId);
         }
       }
-      setProducts(ps => ps.filter(p => !selected.has(p.id)));
-      setSelected(new Set());
+      if (deletedIds.size > 0) {
+        setProducts(ps => ps.filter(p => !deletedIds.has(p.id)));
+        setSelected(prev => {
+          const next = new Set(prev);
+          deletedIds.forEach(id => next.delete(id));
+          return next;
+        });
+      }
     }
     closeModal();
   };

@@ -8,8 +8,10 @@ import placeholderSvg from '../assets/placeholder.svg';
 import { API_BASE_URL } from '../config';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import SizeChartModal from '../components/SizeChartModal';
-import { getEffectiveSizeChart } from '../data/sizeChartPresets';
+import ShippingCalculatorModal from '../components/ShippingCalculatorModal';
+import { getEffectiveSizeChart, inchToCm } from '../data/sizeChartPresets';
 import { getProductPriceInfo } from '../utils/priceUtils';
 import './ProductDetailPage.css';
 
@@ -23,10 +25,14 @@ export default function ProductDetailPage() {
   const [shareFeedback, setShareFeedback] = useState('');
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { addToCart, openCart } = useCart();
+  const { isAuthenticated } = useAuth('customer');
   const [apiProduct, setApiProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
+  const [isInlineChartOpen, setIsInlineChartOpen] = useState(false);
+  const [containedSizeUnit, setContainedSizeUnit] = useState('inch');
+  const [isShippingCalcOpen, setIsShippingCalcOpen] = useState(false);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [isMainHovered, setIsMainHovered] = useState(false);
@@ -258,6 +264,8 @@ export default function ProductDetailPage() {
     sizeChart: apiProduct.sizeChart || null
   };
 
+  const effectiveSizeChart = getEffectiveSizeChart(product);
+
   const handleShare = async () => {
     const shareTitle = product.title || 'Product';
     const shareText = `Check out ${shareTitle} at Chennai Silk Palace!`;
@@ -390,7 +398,7 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
-    if (!isVariantInStock) return;
+    if (!isAuthenticated || !isVariantInStock) return;
     addToCart(product, {
       selectedColor: activeColor,
       selectedSize: activeSize,
@@ -419,7 +427,17 @@ export default function ProductDetailPage() {
       price: currentPrice,
       salePrice: currentSalePrice
     });
-    openCart();
+    if (!isAuthenticated) {
+      navigate('/register', {
+        state: {
+          from: { pathname: '/checkout' },
+          reason: 'signup_required',
+          message: 'Please create an account or sign in to complete your order.'
+        }
+      });
+    } else {
+      navigate('/checkout');
+    }
   };
 
   return (
@@ -662,9 +680,10 @@ export default function ProductDetailPage() {
                     )}
                     <button
                       type="button"
-                      className="pd-size-chart-trigger-btn"
-                      onClick={() => setIsSizeChartOpen(true)}
-                      title="View Body Measurements & Size Guide in Inches & Cm"
+                      className={`pd-size-chart-trigger-btn ${isInlineChartOpen ? 'active' : ''}`}
+                      onClick={() => setIsInlineChartOpen(prev => !prev)}
+                      title="Toggle Contained Size Guide & Measurements"
+                      aria-expanded={isInlineChartOpen}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/>
@@ -673,7 +692,7 @@ export default function ProductDetailPage() {
                         <path d="m8.5 9.5 2 2"/>
                         <path d="m5.5 12.5 2 2"/>
                       </svg>
-                      <span>Size Chart</span>
+                      <span>{isInlineChartOpen ? 'Hide Size Guide ▲' : 'Size Guide ▼'}</span>
                     </button>
                   </div>
                 </div>
@@ -692,6 +711,7 @@ export default function ProductDetailPage() {
                         onClick={() => setSelectedSize(s)}
                         title={`${s} ${isSizeOut ? '(Sold out in this combination)' : `(${sizeStock} available)`}`}
                       >
+                        
                         <span className="pd-size-text">{s}</span>
                         {priceInfo.hasDiff && (
                           <span className="pd-size-diff-tag">
@@ -710,9 +730,10 @@ export default function ProductDetailPage() {
               <div className="pd-freesize-chart-row">
                 <button
                   type="button"
-                  className="pd-size-chart-trigger-btn inline-btn"
-                  onClick={() => setIsSizeChartOpen(true)}
-                  title="View Body Measurements & Size Guide in Inches & Cm"
+                  className={`pd-size-chart-trigger-btn inline-btn ${isInlineChartOpen ? 'active' : ''}`}
+                  onClick={() => setIsInlineChartOpen(prev => !prev)}
+                  title="Toggle Contained Size Guide & Measurements"
+                  aria-expanded={isInlineChartOpen}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/>
@@ -721,8 +742,155 @@ export default function ProductDetailPage() {
                     <path d="m8.5 9.5 2 2"/>
                     <path d="m5.5 12.5 2 2"/>
                   </svg>
-                  <span>📏 View Size Chart &amp; Body Measurements</span>
+                  <span>{isInlineChartOpen ? 'Hide Size Guide ▲' : '📏 View Size Chart & Body Measurements'}</span>
                 </button>
+              </div>
+            )}
+
+            {/* Contained Inline Size Chart Drawer right inside Buy Box (available for all products) */}
+            {isInlineChartOpen && effectiveSizeChart && Array.isArray(effectiveSizeChart.sections) && effectiveSizeChart.sections.length > 0 && (
+              <div className="pd-inline-chart-box" id="pd-inline-contained-chart">
+                <div className="pd-inline-chart-header">
+                  <div className="pd-inline-chart-title-area">
+                    <span className="pd-inline-badge">SIZE GUIDE</span>
+                    <h4 className="pd-inline-title">{effectiveSizeChart.title || 'Body Measurements'}</h4>
+                  </div>
+
+                  <div className="pd-inline-actions">
+                    {/* Unit Switcher */}
+                    <div className="pd-inline-unit-toggle">
+                      <button
+                        type="button"
+                        className={`pd-inline-unit-btn ${containedSizeUnit === 'inch' ? 'active' : ''}`}
+                        onClick={() => setContainedSizeUnit('inch')}
+                      >
+                        in
+                      </button>
+                      <button
+                        type="button"
+                        className={`pd-inline-unit-btn ${containedSizeUnit === 'cm' ? 'active' : ''}`}
+                        onClick={() => setContainedSizeUnit('cm')}
+                      >
+                        cm
+                      </button>
+                    </div>
+
+                    {/* Modal expand */}
+                    <button
+                      type="button"
+                      className="pd-inline-expand-btn"
+                      onClick={() => setIsSizeChartOpen(true)}
+                      title="Open Fullscreen Dialog"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                      </svg>
+                    </button>
+
+                    {/* Close inline */}
+                    <button
+                      type="button"
+                      className="pd-inline-close-btn"
+                      onClick={() => setIsInlineChartOpen(false)}
+                      title="Close Size Chart"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                {/* Inline Measurement Tables */}
+                <div className="pd-inline-tables-list">
+                  {effectiveSizeChart.sections.map((section, sIdx) => {
+                    const sizes = Array.isArray(section.sizes) ? section.sizes : [];
+                    const measurements = Array.isArray(section.measurements) ? section.measurements : [];
+
+                    return (
+                      <div key={section.id || `inline-sec-${sIdx}`} className="pd-inline-section-wrap">
+                        {section.title && (
+                          <div className="pd-inline-sec-title">
+                            <span>{section.title} DIMENSIONS ({containedSizeUnit === 'inch' ? 'INCHES' : 'CM'})</span>
+                          </div>
+                        )}
+
+                        <div className="pd-inline-table-scroll">
+                          <table className="pd-inline-table">
+                            <thead>
+                              <tr>
+                                <th className="pd-inline-th-metric">Point</th>
+                                {sizes.map((sz) => {
+                                  const isSelected = activeSize && sz.toLowerCase() === activeSize.toLowerCase();
+                                  return (
+                                    <th
+                                      key={sz}
+                                      className={`pd-inline-th-size ${isSelected ? 'active-size' : ''}`}
+                                      onClick={() => setSelectedSize(sz)}
+                                      title={`Click to select size ${sz}`}
+                                    >
+                                      <span className="sz-name">{sz}</span>
+                                      {isSelected && <span className="sz-check">Selected</span>}
+                                    </th>
+                                  );
+                                })}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {measurements.map((m, mIdx) => (
+                                <tr key={m.id || `inline-m-${mIdx}`}>
+                                  <td className="pd-inline-td-metric">{m.label}</td>
+                                  {sizes.map((sz) => {
+                                    const isSelected = activeSize && sz.toLowerCase() === activeSize.toLowerCase();
+                                    let displayVal = '';
+                                    if (containedSizeUnit === 'inch') {
+                                      displayVal = m.inches?.[sz] !== undefined ? m.inches[sz] : '';
+                                    } else {
+                                      if (m.cms?.[sz] !== undefined && m.cms[sz] !== '') {
+                                        displayVal = m.cms[sz];
+                                      } else if (m.inches?.[sz] !== undefined && m.inches[sz] !== '') {
+                                        displayVal = inchToCm(m.inches[sz]);
+                                      }
+                                    }
+                                    return (
+                                      <td
+                                        key={sz}
+                                        className={`pd-inline-td-val ${isSelected ? 'active-size' : ''}`}
+                                        onClick={() => setSelectedSize(sz)}
+                                      >
+                                        {displayVal || '—'}
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bottom micro note & full link */}
+                <div className="pd-inline-chart-footer">
+                  <span className="pd-inline-tip">💡 Tip: Sizing up allows room for alteration.</span>
+                  <button
+                    type="button"
+                    className="pd-inline-bottom-link"
+                    onClick={() => {
+                      const el = document.getElementById('pd-contained-size-chart');
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.classList.add('pd-contained-highlight');
+                        setTimeout(() => el.classList.remove('pd-contained-highlight'), 1800);
+                      }
+                    }}
+                  >
+                    View Full Guide ↓
+                  </button>
+                </div>
               </div>
             )}
 
@@ -834,24 +1002,28 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Action Buttons: Add to Cart (Top) & Buy It Now (Bottom in Website Navy Color) */}
+            {/* Action Buttons: Add to Cart (Logged-in Customer Only) & Buy It Now */}
             <div className="pd-actions-row">
-              <button
-                type="button"
-                className="pd-add-to-cart-btn disabled-action-btn"
-                disabled
-                title="Coming Soon"
-              >
-                Add to Cart
-              </button>
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  className={`pd-add-to-cart-btn ${!isVariantInStock ? 'sold-out-btn' : (cartFeedback ? 'added-success' : '')}`}
+                  disabled={!isVariantInStock}
+                  onClick={handleAddToCart}
+                  title={!isVariantInStock ? 'Sold out in this combination' : 'Add to Shopping Bag'}
+                >
+                  {!isVariantInStock ? 'Out of Stock' : (cartFeedback ? '✓ Added to Cart!' : 'Add to Cart')}
+                </button>
+              )}
 
               <button
                 type="button"
-                className="pd-buy-now-btn disabled-action-btn"
-                disabled
-                title="Coming Soon"
+                className={`pd-buy-now-btn ${!isVariantInStock ? 'sold-out-btn' : ''}`}
+                disabled={!isVariantInStock}
+                onClick={handleBuyNow}
+                title={!isVariantInStock ? 'Sold out in this combination' : 'Proceed to Checkout • Cash on Delivery Available'}
               >
-                Buy It Now
+                {!isVariantInStock ? 'Sold Out' : 'Buy It Now (COD Available)'}
               </button>
             </div>
 
@@ -864,7 +1036,11 @@ export default function ProductDetailPage() {
                   <circle cx="5.5" cy="18.5" r="2.5"></circle>
                   <circle cx="18.5" cy="18.5" r="2.5"></circle>
                 </svg>
-                <span>Free Shipping on Orders above MYR 150</span>
+                <span>
+                  {product?.deliveryType === 'paid' && Number(product?.deliveryCharge) > 0
+                    ? <>Delivery Charge: <strong>RM {Number(product.deliveryCharge).toFixed(2)}</strong> (FREE on orders RM 150+)</>
+                    : <><strong>Free Delivery</strong> on this product • FREE delivery on all orders RM 150+</>}
+                </span>
               </div>
               <div className="shipping-perk-item">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -880,6 +1056,26 @@ export default function ProductDetailPage() {
                   <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                 </svg>
                 <span>Delivery within 7 business days after dispatch. <Link to="/about" className="shipping-policy-link">View Shipping Policy</Link></span>
+              </div>
+              <div className="shipping-perk-item">
+                <button
+                  type="button"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    color: '#0a305d',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                  onClick={() => setIsShippingCalcOpen(true)}
+                >
+                  🚚 Estimate Pos Laju Shipping Fee by Postcode →
+                </button>
               </div>
             </div>
 
@@ -904,6 +1100,131 @@ export default function ProductDetailPage() {
             )}
           </div>
         </div>
+
+        {/* Contained Size Chart & Measurement Guide Card */}
+        {effectiveSizeChart && Array.isArray(effectiveSizeChart.sections) && effectiveSizeChart.sections.length > 0 && (
+          <div className="pd-contained-chart-card" id="pd-contained-size-chart">
+            <div className="pd-contained-chart-header">
+              <div className="pd-contained-chart-title-wrap">
+                <span className="pd-chart-badge">SIZE GUIDE &amp; MEASUREMENTS</span>
+                <h3 className="pd-contained-chart-title">
+                  {effectiveSizeChart.title || 'Body Measurements & Size Chart'}
+                </h3>
+                <p className="pd-contained-chart-sub">
+                  Authentic garment &amp; body sizing to ensure an elegant, flawless fit.
+                </p>
+              </div>
+
+              <div className="pd-contained-header-actions">
+                {/* Unit Switcher */}
+                <div className="pd-contained-unit-toggle">
+                  <button
+                    type="button"
+                    className={`pd-unit-pill ${containedSizeUnit === 'inch' ? 'active' : ''}`}
+                    onClick={() => setContainedSizeUnit('inch')}
+                  >
+                    ● Inches (in)
+                  </button>
+                  <button
+                    type="button"
+                    className={`pd-unit-pill ${containedSizeUnit === 'cm' ? 'active' : ''}`}
+                    onClick={() => setContainedSizeUnit('cm')}
+                  >
+                    ● Centimeters (cm)
+                  </button>
+                </div>
+
+                {/* Open Modal Button */}
+                <button
+                  type="button"
+                  className="pd-open-modal-link-btn"
+                  onClick={() => setIsSizeChartOpen(true)}
+                  title="Expand to Fullscreen Dialog"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                  </svg>
+                  <span>Popup Dialog</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Contained Tables Stack */}
+            <div className="pd-contained-tables-stack">
+              {effectiveSizeChart.sections.map((section, sIdx) => {
+                const sizes = Array.isArray(section.sizes) ? section.sizes : [];
+                const measurements = Array.isArray(section.measurements) ? section.measurements : [];
+
+                return (
+                  <div key={section.id || `c-sec-${sIdx}`} className="pd-contained-section-box">
+                    {section.title && (
+                      <div className="pd-contained-section-tag">
+                        <span>{section.title} DIMENSIONS</span>
+                      </div>
+                    )}
+
+                    <div className="pd-contained-table-wrapper">
+                      <table className="pd-contained-table">
+                        <thead>
+                          <tr>
+                            <th className="pd-th-metric">Measurement Point</th>
+                            {sizes.map((sz) => {
+                              const isSelected = activeSize && sz.toLowerCase() === activeSize.toLowerCase();
+                              return (
+                                <th key={sz} className={`pd-th-size ${isSelected ? 'active-col-header' : ''}`}>
+                                  <span>{sz}</span>
+                                  {isSelected && <span className="pd-selected-pill">Selected</span>}
+                                </th>
+                              );
+                            })}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {measurements.map((m, mIdx) => (
+                            <tr key={m.id || `c-m-${mIdx}`}>
+                              <td className="pd-td-metric">{m.label}</td>
+                              {sizes.map((sz) => {
+                                const isSelected = activeSize && sz.toLowerCase() === activeSize.toLowerCase();
+                                let displayVal = '';
+                                if (containedSizeUnit === 'inch') {
+                                  displayVal = m.inches?.[sz] !== undefined ? m.inches[sz] : '';
+                                } else {
+                                  if (m.cms?.[sz] !== undefined && m.cms[sz] !== '') {
+                                    displayVal = m.cms[sz];
+                                  } else if (m.inches?.[sz] !== undefined && m.inches[sz] !== '') {
+                                    displayVal = inchToCm(m.inches[sz]);
+                                  }
+                                }
+                                return (
+                                  <td key={sz} className={`pd-td-val ${isSelected ? 'active-col-cell' : ''}`}>
+                                    {displayVal || '—'}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* How to Measure mini helper note */}
+            <div className="pd-contained-guide-note">
+              <div className="pd-guide-note-title">
+                <span>💡</span> <strong>Fit Guide &amp; Tailoring Advice:</strong>
+              </div>
+              <p>
+                All measurements are in <strong>{containedSizeUnit === 'inch' ? 'inches' : 'centimeters'}</strong>. For ethnic wear such as sarees with unstitched blouses, lehengas, and kurtas, we suggest selecting your exact bust measurement or sizing up by one size for alterations.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* You May Also Like Section - Only shown when backend related products exist */}
         {relatedProducts.length > 0 && (
@@ -1117,6 +1438,14 @@ export default function ProductDetailPage() {
         sizeChart={getEffectiveSizeChart(product)}
         productTitle={product?.title || product?.name || 'Product'}
         selectedSize={activeSize}
+      />
+
+      {/* SendParcel PRO / Pos Laju Shipping Estimator Modal */}
+      <ShippingCalculatorModal
+        isOpen={isShippingCalcOpen}
+        onClose={() => setIsShippingCalcOpen(false)}
+        defaultWeight={0.95}
+        defaultItemValue={product?.price || 150}
       />
     </div>
   );

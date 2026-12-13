@@ -11,6 +11,8 @@ import kidsBannerFallback from '../assets/kids_banner.jpg';
 import { API_BASE_URL } from '../config';
 import { getTopLevelCategoryTabs, isProductInCategory } from '../data/categoriesData';
 import { useWishlist } from '../context/WishlistContext';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { getProductPriceInfo } from '../utils/priceUtils';
 import './GenderCollectionPage.css';
 
@@ -64,6 +66,9 @@ export default function GenderCollectionPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth('customer');
+  const [addedFeedbackMap, setAddedFeedbackMap] = useState({});
 
   const [totalCount, setTotalCount] = useState(0);
   const [serverTotalPages, setServerTotalPages] = useState(1);
@@ -254,6 +259,25 @@ export default function GenderCollectionPage() {
     } else {
       navigate(`/gender/${g}`);
     }
+  };
+
+  const handleAddToCart = (e, product) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isAuthenticated || product.inStock === false || (product.stockQuantity !== undefined && product.stockQuantity <= 0)) return;
+    addToCart(product, {
+      selectedColor: product.color || (Array.isArray(product.colors) && product.colors[0]?.name) || '',
+      selectedSize: (Array.isArray(product.sizes) && product.sizes[0]) || '',
+      quantity: 1,
+      image: product.image || (Array.isArray(product.images) && product.images[0]) || '',
+      sku: product.sku || '',
+      stockQuantity: product.stockQuantity ?? 99
+    });
+    const key = product._id || product.id;
+    setAddedFeedbackMap(prev => ({ ...prev, [key]: true }));
+    setTimeout(() => {
+      setAddedFeedbackMap(prev => ({ ...prev, [key]: false }));
+    }, 1800);
   };
 
   const handleCategoryClick = (cat) => {
@@ -455,8 +479,25 @@ export default function GenderCollectionPage() {
                     </div>
 
                     <div className="gp-card-actions">
+                      {isAuthenticated && (
+                        <button
+                          type="button"
+                          className={`gp-btn-cart ${addedFeedbackMap[product._id || product.id] ? 'added-success' : ''}`}
+                          disabled={product.inStock === false || (product.stockQuantity !== undefined && product.stockQuantity <= 0)}
+                          onClick={(e) => handleAddToCart(e, product)}
+                          title={product.inStock === false || (product.stockQuantity !== undefined && product.stockQuantity <= 0) ? 'Out of Stock' : 'Add to Shopping Bag'}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                          </svg>
+                          {product.inStock === false || (product.stockQuantity !== undefined && product.stockQuantity <= 0)
+                            ? 'Out of Stock'
+                            : (addedFeedbackMap[product._id || product.id] ? '✓ Added' : 'Add to Cart')}
+                        </button>
+                      )}
                       <Link to={`/product/${product._id || product.id}`} className="gp-btn-view">
-                        View Details
+                        {isAuthenticated ? 'View' : 'View Details'}
                       </Link>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
+import placeholderSvg from '../assets/placeholder.svg';
 import { API_BASE_URL } from '../config';
 import './AdminDashboardPage.css';
 
@@ -31,7 +32,8 @@ export default function AdminDashboardPage() {
         const offerData = await offerRes.json();
         const bannerData = await bannerRes.json();
 
-        const products = (prodRes.ok && prodData.products) ? prodData.products : [];
+        const rawProducts = prodData.data || prodData.products;
+        const products = (prodRes.ok && Array.isArray(rawProducts)) ? rawProducts : [];
         const offers = (offerRes.ok && offerData.data) ? offerData.data : [];
         const banners = (bannerRes.ok && bannerData.data) ? bannerData.data : [];
 
@@ -180,7 +182,7 @@ export default function AdminDashboardPage() {
                       <td>
                         <div className="product-row-info">
                           <img
-                            src={p.image || 'https://via.placeholder.com/40'}
+                            src={p.image || placeholderSvg}
                             alt={p.name}
                             className="prod-thumb-img"
                           />

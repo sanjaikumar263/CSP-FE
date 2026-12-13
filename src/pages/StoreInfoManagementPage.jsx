@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import { API_BASE_URL, BACKEND_URL } from '../config';
 import { compressImage } from '../utils/imageCompressor';
 import defaultOwnerImg from '../assets/owner_image_full.jpg';
@@ -9,6 +10,7 @@ import './StoreInfoManagementPage.css';
 
 export default function StoreInfoManagementPage() {
   const { token } = useAuth();
+  const { showAlert, showConfirm } = useDialog();
   const [activeTab, setActiveTab] = useState('contact'); // 'contact' | 'about' | 'timeline'
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -52,6 +54,56 @@ export default function StoreInfoManagementPage() {
         phone: '04-250 2727',
         mapLink: 'https://share.google/CeE1plmidX9YXdG5y',
         isMain: false
+      }
+    ],
+    pickupAddresses: [
+      {
+        id: 'addr-klang-default',
+        name: 'CHENNAI SILK PALACE SDN. BHD.',
+        companyName: 'CHENNAI SILK PALACE SDN. BHD.',
+        code: '+60',
+        phone: '163271822',
+        fullPhone: '+60163271822',
+        address: '1, JALAN ISTANA, KAWASAN 1',
+        cleanAddress: '1, JALAN ISTANA, KAWASAN 1',
+        email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+        country: 'Malaysia',
+        postcode: '41000',
+        state: 'Selangor',
+        city: 'KLANG',
+        isDefault: true
+      },
+      {
+        id: 'addr-ipoh',
+        name: 'Chennai Silk Palace (Ipoh Showroom)',
+        companyName: 'Chennai Silk Palace (Ipoh)',
+        code: '+60',
+        phone: '52557272',
+        fullPhone: '+6052557272',
+        address: 'No. 1, Jalan Sultan Iskandar',
+        cleanAddress: 'No. 1, Jalan Sultan Iskandar',
+        email: 'ipoh@chennaisilkpalace.com',
+        country: 'Malaysia',
+        postcode: '30000',
+        state: 'Perak',
+        city: 'Ipoh',
+        isDefault: false
+      },
+      {
+        id: 'addr-penang',
+        name: 'Chennai Silk Palace (Penang Showroom)',
+        companyName: 'Chennai Silk Palace (Penang)',
+        code: '+60',
+        phone: '42502727',
+        fullPhone: '+6042502727',
+        address: 'No. 28, Lebuh Penang',
+        cleanAddress: 'No. 28, Lebuh Penang',
+        email: 'penang@chennaisilkpalace.com',
+        country: 'Malaysia',
+        postcode: '10200',
+        state: 'Pulau Pinang',
+        city: 'Georgetown',
+        isDefault: false
       }
     ],
     businessHours: 'Daily: 10:00 AM - 9:30 PM',
@@ -128,6 +180,9 @@ export default function StoreInfoManagementPage() {
           branches: (Array.isArray(data.data.branches) && data.data.branches.length > 0)
             ? data.data.branches
             : prev.branches,
+          pickupAddresses: (Array.isArray(data.data.pickupAddresses) && data.data.pickupAddresses.length > 0)
+            ? data.data.pickupAddresses
+            : prev.pickupAddresses,
           tiktok: data.data.tiktok || prev.tiktok || 'https://www.tiktok.com/@chennaisilkpalace.klang'
         }));
       }
@@ -213,8 +268,8 @@ export default function StoreInfoManagementPage() {
     setFormData(prev => ({ ...prev, timeline: updated }));
   };
 
-  const handleRemoveTimelineMilestone = (index) => {
-    if (!window.confirm('Remove this timeline milestone?')) return;
+  const handleRemoveTimelineMilestone = async (index) => {
+    if (!(await showConfirm('Remove this timeline milestone?'))) return;
     const updated = [...(formData.timeline || [])];
     updated.splice(index, 1);
     setFormData(prev => ({ ...prev, timeline: updated }));
@@ -242,9 +297,9 @@ export default function StoreInfoManagementPage() {
     }));
   };
 
-  const handleRemoveSection = (secIdx) => {
+  const handleRemoveSection = async (secIdx) => {
     const sectionName = formData.customSections?.[secIdx]?.title || `Section #${secIdx + 1}`;
-    if (!window.confirm(`Are you sure you want to remove "${sectionName}"? All cards inside this section will also be deleted.`)) return;
+    if (!(await showConfirm(`Are you sure you want to remove "${sectionName}"? All cards inside this section will also be deleted.`))) return;
     const updated = [...(formData.customSections || [])];
     updated.splice(secIdx, 1);
     setFormData(prev => ({ ...prev, customSections: updated }));
@@ -276,8 +331,8 @@ export default function StoreInfoManagementPage() {
     }
   };
 
-  const handleRemoveCardFromSection = (secIdx, cardIdx) => {
-    if (!window.confirm('Remove this card from this section?')) return;
+  const handleRemoveCardFromSection = async (secIdx, cardIdx) => {
+    if (!(await showConfirm('Remove this card from this section?'))) return;
     const updated = [...(formData.customSections || [])];
     if (updated[secIdx] && updated[secIdx].cards) {
       const cards = [...updated[secIdx].cards];
@@ -351,8 +406,8 @@ export default function StoreInfoManagementPage() {
     setFormData(prev => ({ ...prev, branches: [...(prev.branches || []), newBranch] }));
   };
 
-  const handleRemoveBranch = (index) => {
-    if (!window.confirm('Are you sure you want to remove this branch showroom?')) return;
+  const handleRemoveBranch = async (index) => {
+    if (!(await showConfirm('Are you sure you want to remove this branch showroom?'))) return;
     const updated = [...(formData.branches || [])];
     updated.splice(index, 1);
     setFormData(prev => ({ ...prev, branches: updated }));
@@ -370,6 +425,67 @@ export default function StoreInfoManagementPage() {
       mapLink: target.mapLink || prev.mapLink,
       address: target.address || prev.address
     }));
+  };
+
+
+  // --- Pos Malaysia Courier Pickup Address Handlers (Saved in MongoDB StoreInfo) ---
+  const handlePickupAddressChange = (index, field, value) => {
+    const updated = [...(formData.pickupAddresses || [])];
+    const current = { ...updated[index], [field]: value };
+    const cleanPhoneNum = String(current.phone || '').replace(/^(\+?60|0)/, '').replace(/\D/g, '');
+    current.fullPhone = `${current.code || '+60'}${cleanPhoneNum}`;
+    current.cleanAddress = String(current.address || '').replace(/^[-,\s]+|[-,\s]+$/g, '').trim();
+    if (field === 'name' && !current.companyName) {
+      current.companyName = value;
+    }
+    updated[index] = current;
+    setFormData(prev => ({ ...prev, pickupAddresses: updated }));
+  };
+
+  const handleAddPickupAddress = () => {
+    const newAddr = {
+      id: `addr-${Date.now()}`,
+      name: 'CHENNAI SILK PALACE SDN. BHD.',
+      companyName: 'CHENNAI SILK PALACE SDN. BHD.',
+      code: '+60',
+      phone: '163271822',
+      fullPhone: '+60163271822',
+      address: '1, JALAN ISTANA, KAWASAN 1',
+      cleanAddress: '1, JALAN ISTANA, KAWASAN 1',
+      email: 'chennaisilkpalace_sdn_bhd@yahoo.com',
+      country: 'Malaysia',
+      postcode: '41000',
+      state: 'Selangor',
+      city: 'KLANG',
+      isDefault: (formData.pickupAddresses || []).length === 0
+    };
+    setFormData(prev => ({
+      ...prev,
+      pickupAddresses: [...(prev.pickupAddresses || []), newAddr]
+    }));
+  };
+
+  const handleSetDefaultPickupAddress = (index) => {
+    const updated = (formData.pickupAddresses || []).map((addr, i) => ({
+      ...addr,
+      isDefault: i === index
+    }));
+    setFormData(prev => ({ ...prev, pickupAddresses: updated }));
+  };
+
+  const handleRemovePickupAddress = async (index) => {
+    if ((formData.pickupAddresses || []).length <= 1) {
+      await showAlert('At least one Pos Malaysia pickup address must remain configured.');
+      return;
+    }
+    if (!(await showConfirm('Are you sure you want to remove this Pos Malaysia pickup address?'))) return;
+    const updated = [...(formData.pickupAddresses || [])];
+    const wasDefault = updated[index]?.isDefault;
+    updated.splice(index, 1);
+    if (wasDefault && updated.length > 0) {
+      updated[0].isDefault = true;
+    }
+    setFormData(prev => ({ ...prev, pickupAddresses: updated }));
   };
 
   const handleSubmit = async (e) => {
@@ -390,7 +506,10 @@ export default function StoreInfoManagementPage() {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        setSuccessMsg('Store & About Us information updated successfully! Changes are live site-wide.');
+        if (Array.isArray(data.data?.pickupAddresses)) {
+          localStorage.setItem('csp_pickup_addresses', JSON.stringify(data.data.pickupAddresses));
+        }
+        setSuccessMsg('Store Settings & Pos Malaysia Pickup Addresses saved to MongoDB!');
         setTimeout(() => setSuccessMsg(''), 4000);
         setFormData(prev => ({ ...prev, ...data.data }));
       } else {
@@ -419,10 +538,18 @@ export default function StoreInfoManagementPage() {
 
         <div className="tabs-navigation">
           <button
+            type="button"
             className={`tab-btn ${activeTab === 'contact' ? 'active' : ''}`}
             onClick={() => setActiveTab('contact')}
           >
             📍 Contact & Address Details
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${activeTab === 'pickup' ? 'active' : ''}`}
+            onClick={() => setActiveTab('pickup')}
+          >
+            🚚 Pos Malaysia Pickup Address ({(formData.pickupAddresses || []).length})
           </button>
           <button
             className={`tab-btn ${activeTab === 'about' ? 'active' : ''}`}
@@ -706,6 +833,395 @@ export default function StoreInfoManagementPage() {
                                 </a>
                               )}
                             </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                {/* Pos Malaysia Courier Pickup Addresses Section (Stored in MongoDB) */}
+                <div className="branches-section-wrapper" style={{ marginTop: activeTab === 'pickup' ? '0px' : '36px' }}>
+                  <div className="section-header-row">
+                    <div>
+                      <h3 className="section-form-title" style={{ margin: 0, border: 'none', padding: 0 }}>
+                        🚚 Pos Malaysia Courier Pickup Address (SendParcel PRO)
+                      </h3>
+                      <p className="section-form-subtitle" style={{ margin: '4px 0 0', color: '#64748B', fontSize: '13px' }}>
+                        Stored in MongoDB. The address marked <strong>★ DEFAULT PICKUP ADDRESS</strong> is automatically sent to Pos Malaysia every time an order or courier pickup is created.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="add-branch-btn"
+                      onClick={handleAddPickupAddress}
+                    >
+                      + Add Pick Up Address
+                    </button>
+                  </div>
+
+                  <div className="branches-admin-list" style={{ marginTop: '16px' }}>
+                    {(formData.pickupAddresses || []).map((addr, pIdx) => (
+                      <div key={addr.id || pIdx} className={`branch-admin-card ${addr.isDefault ? 'is-main-card' : ''}`}>
+                        <div className="branch-admin-card-header">
+                          <div className="branch-admin-title-wrap">
+                            <span className="branch-admin-num">#{pIdx + 1}</span>
+                            <strong className="branch-admin-name-display">{addr.name || 'Pickup Address'} ({addr.city || 'City'})</strong>
+                            {addr.isDefault ? (
+                              <span className="branch-admin-main-badge">★ DEFAULT PICKUP ADDRESS</span>
+                            ) : null}
+                          </div>
+                          <div className="branch-admin-header-actions">
+                            {!addr.isDefault && (
+                              <button
+                                type="button"
+                                className="set-main-btn"
+                                onClick={() => handleSetDefaultPickupAddress(pIdx)}
+                                title="Set as Default Pos Malaysia Pickup Address"
+                              >
+                                ★ Set as Default
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="remove-branch-btn"
+                              onClick={() => handleRemovePickupAddress(pIdx)}
+                              title="Delete this pickup address"
+                            >
+                              ✕ Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="form-grid-2" style={{ marginTop: '14px' }}>
+                          <div className="form-field-wrapper">
+                            <label>Name *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.name || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'name', e.target.value)}
+                              placeholder="e.g. CHENNAI SILK PALACE SDN. BHD."
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Company Name</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.companyName || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'companyName', e.target.value)}
+                              placeholder="e.g. CHENNAI SILK PALACE SDN. BHD."
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Phone Code &amp; Phone Number *</label>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <select
+                                className="form-input-text"
+                                style={{ width: '95px' }}
+                                value={addr.code || '+60'}
+                                onChange={(e) => handlePickupAddressChange(pIdx, 'code', e.target.value)}
+                              >
+                                <option value="+60">+60</option>
+                                <option value="+65">+65</option>
+                                <option value="+91">+91</option>
+                              </select>
+                              <input
+                                type="text"
+                                className="form-input-text"
+                                style={{ flex: 1 }}
+                                value={addr.phone || ''}
+                                onChange={(e) => handlePickupAddressChange(pIdx, 'phone', e.target.value)}
+                                placeholder="e.g. 163271822"
+                                required
+                              />
+                            </div>
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Email Address *</label>
+                            <input
+                              type="email"
+                              className="form-input-text"
+                              value={addr.email || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'email', e.target.value)}
+                              placeholder="e.g. chennaisilkpalace_sdn_bhd@yahoo.com"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper form-group-full">
+                            <label>Pickup Street Address *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.address || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'address', e.target.value)}
+                              placeholder="e.g. 1, JALAN ISTANA, KAWASAN 1"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Postcode *</label>
+                            <input
+                              type="text"
+                              maxLength="5"
+                              className="form-input-text"
+                              value={addr.postcode || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'postcode', e.target.value)}
+                              placeholder="e.g. 41000"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>City *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.city || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'city', e.target.value)}
+                              placeholder="e.g. KLANG"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>State *</label>
+                            <select
+                              className="form-input-text"
+                              value={addr.state || 'Selangor'}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'state', e.target.value)}
+                            >
+                              <option value="Selangor">Selangor</option>
+                              <option value="Perak">Perak</option>
+                              <option value="Pulau Pinang">Pulau Pinang</option>
+                              <option value="WP Kuala Lumpur">WP Kuala Lumpur</option>
+                              <option value="Johor">Johor</option>
+                              <option value="Kedah">Kedah</option>
+                              <option value="Melaka">Melaka</option>
+                              <option value="Negeri Sembilan">Negeri Sembilan</option>
+                              <option value="Pahang">Pahang</option>
+                              <option value="Terengganu">Terengganu</option>
+                              <option value="Kelantan">Kelantan</option>
+                              <option value="Perlis">Perlis</option>
+                              <option value="Sabah">Sabah</option>
+                              <option value="Sarawak">Sarawak</option>
+                              <option value="WP Putrajaya">WP Putrajaya</option>
+                              <option value="WP Labuan">WP Labuan</option>
+                            </select>
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Country</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.country || 'Malaysia'}
+                              disabled
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'pickup' && (
+              <div>
+                
+                {/* Pos Malaysia Courier Pickup Addresses Section (Stored in MongoDB) */}
+                <div className="branches-section-wrapper" style={{ marginTop: activeTab === 'pickup' ? '0px' : '36px' }}>
+                  <div className="section-header-row">
+                    <div>
+                      <h3 className="section-form-title" style={{ margin: 0, border: 'none', padding: 0 }}>
+                        🚚 Pos Malaysia Courier Pickup Address (SendParcel PRO)
+                      </h3>
+                      <p className="section-form-subtitle" style={{ margin: '4px 0 0', color: '#64748B', fontSize: '13px' }}>
+                        Stored in MongoDB. The address marked <strong>★ DEFAULT PICKUP ADDRESS</strong> is automatically sent to Pos Malaysia every time an order or courier pickup is created.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="add-branch-btn"
+                      onClick={handleAddPickupAddress}
+                    >
+                      + Add Pick Up Address
+                    </button>
+                  </div>
+
+                  <div className="branches-admin-list" style={{ marginTop: '16px' }}>
+                    {(formData.pickupAddresses || []).map((addr, pIdx) => (
+                      <div key={addr.id || pIdx} className={`branch-admin-card ${addr.isDefault ? 'is-main-card' : ''}`}>
+                        <div className="branch-admin-card-header">
+                          <div className="branch-admin-title-wrap">
+                            <span className="branch-admin-num">#{pIdx + 1}</span>
+                            <strong className="branch-admin-name-display">{addr.name || 'Pickup Address'} ({addr.city || 'City'})</strong>
+                            {addr.isDefault ? (
+                              <span className="branch-admin-main-badge">★ DEFAULT PICKUP ADDRESS</span>
+                            ) : null}
+                          </div>
+                          <div className="branch-admin-header-actions">
+                            {!addr.isDefault && (
+                              <button
+                                type="button"
+                                className="set-main-btn"
+                                onClick={() => handleSetDefaultPickupAddress(pIdx)}
+                                title="Set as Default Pos Malaysia Pickup Address"
+                              >
+                                ★ Set as Default
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="remove-branch-btn"
+                              onClick={() => handleRemovePickupAddress(pIdx)}
+                              title="Delete this pickup address"
+                            >
+                              ✕ Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="form-grid-2" style={{ marginTop: '14px' }}>
+                          <div className="form-field-wrapper">
+                            <label>Name *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.name || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'name', e.target.value)}
+                              placeholder="e.g. CHENNAI SILK PALACE SDN. BHD."
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Company Name</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.companyName || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'companyName', e.target.value)}
+                              placeholder="e.g. CHENNAI SILK PALACE SDN. BHD."
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Phone Code &amp; Phone Number *</label>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <select
+                                className="form-input-text"
+                                style={{ width: '95px' }}
+                                value={addr.code || '+60'}
+                                onChange={(e) => handlePickupAddressChange(pIdx, 'code', e.target.value)}
+                              >
+                                <option value="+60">+60</option>
+                                <option value="+65">+65</option>
+                                <option value="+91">+91</option>
+                              </select>
+                              <input
+                                type="text"
+                                className="form-input-text"
+                                style={{ flex: 1 }}
+                                value={addr.phone || ''}
+                                onChange={(e) => handlePickupAddressChange(pIdx, 'phone', e.target.value)}
+                                placeholder="e.g. 163271822"
+                                required
+                              />
+                            </div>
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Email Address *</label>
+                            <input
+                              type="email"
+                              className="form-input-text"
+                              value={addr.email || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'email', e.target.value)}
+                              placeholder="e.g. chennaisilkpalace_sdn_bhd@yahoo.com"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper form-group-full">
+                            <label>Pickup Street Address *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.address || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'address', e.target.value)}
+                              placeholder="e.g. 1, JALAN ISTANA, KAWASAN 1"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Postcode *</label>
+                            <input
+                              type="text"
+                              maxLength="5"
+                              className="form-input-text"
+                              value={addr.postcode || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'postcode', e.target.value)}
+                              placeholder="e.g. 41000"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>City *</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.city || ''}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'city', e.target.value)}
+                              placeholder="e.g. KLANG"
+                              required
+                            />
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>State *</label>
+                            <select
+                              className="form-input-text"
+                              value={addr.state || 'Selangor'}
+                              onChange={(e) => handlePickupAddressChange(pIdx, 'state', e.target.value)}
+                            >
+                              <option value="Selangor">Selangor</option>
+                              <option value="Perak">Perak</option>
+                              <option value="Pulau Pinang">Pulau Pinang</option>
+                              <option value="WP Kuala Lumpur">WP Kuala Lumpur</option>
+                              <option value="Johor">Johor</option>
+                              <option value="Kedah">Kedah</option>
+                              <option value="Melaka">Melaka</option>
+                              <option value="Negeri Sembilan">Negeri Sembilan</option>
+                              <option value="Pahang">Pahang</option>
+                              <option value="Terengganu">Terengganu</option>
+                              <option value="Kelantan">Kelantan</option>
+                              <option value="Perlis">Perlis</option>
+                              <option value="Sabah">Sabah</option>
+                              <option value="Sarawak">Sarawak</option>
+                              <option value="WP Putrajaya">WP Putrajaya</option>
+                              <option value="WP Labuan">WP Labuan</option>
+                            </select>
+                          </div>
+
+                          <div className="form-field-wrapper">
+                            <label>Country</label>
+                            <input
+                              type="text"
+                              className="form-input-text"
+                              value={addr.country || 'Malaysia'}
+                              disabled
+                            />
                           </div>
                         </div>
                       </div>

@@ -1,25 +1,32 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../context/DialogContext';
 import './CartPage.css';
 
 const FREE_SHIPPING_THRESHOLD = 150;
 
 export default function CartPage() {
+  const navigate = useNavigate();
   const {
     cart,
     cartCount,
     cartSubtotal,
+    deliverySummary,
     updateQuantity,
     removeFromCart,
     clearCart
   } = useCart();
+  const { isAuthenticated } = useAuth('customer');
+  const { showConfirm } = useDialog();
 
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const freeShippingRemaining = deliverySummary.freeDeliveryRemaining;
+  const freeShippingPercent = deliverySummary.freeDeliveryPercent;
+  const isFreeUnlocked = deliverySummary.isFreeDeliveryThresholdMet;
 
   return (
     <div className="cart-page-container">
@@ -49,8 +56,8 @@ export default function CartPage() {
               <button
                 type="button"
                 className="cart-clear-btn-top"
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to remove all items from your shopping bag?')) {
+                onClick={async () => {
+                  if (await showConfirm('Are you sure you want to remove all items from your shopping bag?')) {
                     clearCart();
                   }
                 }}
@@ -64,8 +71,33 @@ export default function CartPage() {
             )}
           </div>
 
-          {/* Empty State */}
-          {cartCount === 0 ? (
+          {/* Sign-In Required State OR Empty State */}
+          {!isAuthenticated ? (
+            <div className="cart-page-empty-box">
+              <div className="cart-empty-bag-icon">
+                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="1.5">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <h2 className="empty-heading">Sign In to Access Your Shopping Bag</h2>
+              <p className="empty-subtext">
+                Add to Cart and Shopping Bag features are available exclusively for signed-in customers.
+              </p>
+              <div className="empty-actions-row">
+                <button
+                  type="button"
+                  className="empty-shop-now-btn"
+                  onClick={() => navigate('/login', { state: { from: { pathname: '/cart' } } })}
+                >
+                  Sign In / Register
+                </button>
+                <Link to="/products" className="empty-view-wishlist-btn">
+                  Explore Collections
+                </Link>
+              </div>
+            </div>
+          ) : cartCount === 0 ? (
             <div className="cart-page-empty-box">
               <div className="cart-empty-bag-icon">
                 <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="1.5">
@@ -97,11 +129,11 @@ export default function CartPage() {
                     <span className="shipping-van-icon">🚚</span>
                     {freeShippingRemaining > 0 ? (
                       <span>
-                        Add <strong>MYR {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>Free Express Shipping</strong>!
+                        Add <strong>RM {freeShippingRemaining.toFixed(2)}</strong> more to get <strong>FREE DELIVERY!</strong>
                       </span>
                     ) : (
                       <span className="free-unlocked-text">
-                        🎉 <strong>Congratulations!</strong> You qualify for <strong>Free Express Shipping</strong>.
+                        🎉 <strong>Congratulations! You&apos;ve unlocked FREE DELIVERY.</strong>
                       </span>
                     )}
                   </div>
@@ -168,6 +200,21 @@ export default function CartPage() {
                                 <span className="pill-val">{item.sku}</span>
                               </span>
                             )}
+
+                            <span
+                              className="variant-pill-tag"
+                              style={{
+                                backgroundColor: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#FEF3C7' : '#ECFDF5',
+                                color: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#92400E' : '#065F46',
+                                borderColor: item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0 ? '#FDE68A' : '#A7F3D0'
+                              }}
+                            >
+                              <span className="pill-val">
+                                {item.deliveryType === 'paid' && Number(item.deliveryCharge) > 0
+                                  ? `🚚 Delivery: RM ${Number(item.deliveryCharge).toFixed(2)}`
+                                  : '🚚 Free Delivery'}
+                              </span>
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -248,16 +295,25 @@ export default function CartPage() {
 
                   <div className="summary-data-list">
                     <div className="summary-data-row">
-                      <span className="data-label">Bag Subtotal</span>
-                      <span className="data-val">MYR {cartSubtotal.toFixed(2)}</span>
+                      <span className="data-label">Subtotal</span>
+                      <span className="data-val">RM {cartSubtotal.toFixed(2)}</span>
                     </div>
 
                     <div className="summary-data-row">
-                      <span className="data-label">Estimated Shipping</span>
-                      <span className="data-val highlight-free">
-                        {cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 'FREE' : 'Calculated at checkout'}
+                      <span className="data-label">Delivery Charges</span>
+                      <span className={`data-val ${deliverySummary.deliveryCharge === 0 ? 'highlight-free' : ''}`}>
+                        {deliverySummary.deliveryCharge === 0
+                          ? 'FREE (RM 0.00)'
+                          : `RM ${deliverySummary.deliveryCharge.toFixed(2)}`}
                       </span>
                     </div>
+
+                    {isFreeUnlocked && deliverySummary.freeDeliveryDiscount > 0 && (
+                      <div className="summary-data-row">
+                        <span className="data-label" style={{ color: '#059669' }}>Free Delivery Discount</span>
+                        <span className="data-val highlight-free">-RM {deliverySummary.freeDeliveryDiscount.toFixed(2)}</span>
+                      </div>
+                    )}
 
                     <div className="summary-data-row">
                       <span className="data-label">Tax</span>
@@ -267,19 +323,39 @@ export default function CartPage() {
                     <div className="summary-data-divider" />
 
                     <div className="summary-data-row total-row">
-                      <span className="total-label">Total Amount</span>
-                      <span className="total-val">MYR {cartSubtotal.toFixed(2)}</span>
+                      <span className="total-label">Grand Total</span>
+                      <span className="total-val">RM {deliverySummary.grandTotal.toFixed(2)}</span>
                     </div>
                   </div>
+
+                  {!isAuthenticated && (
+                    <div className="cart-auth-notice-box">
+                      <div className="auth-notice-header">
+                        <span className="notice-lock-icon">🔒</span>
+                        <strong>Account Required to Order</strong>
+                      </div>
+                      <p>Sign up or sign in is required to place your order. Your items are saved.</p>
+                    </div>
+                  )}
 
                   <button
                     type="button"
                     className="summary-checkout-btn"
                     onClick={() => {
-                      alert(`Thank you for choosing Chennai Silk Palace! Checkout is configured for online payment & express dispatch. (Order Total: MYR ${cartSubtotal.toFixed(2)})`);
+                      if (!isAuthenticated) {
+                        navigate('/register', {
+                          state: {
+                            from: { pathname: '/checkout' },
+                            reason: 'signup_required',
+                            message: 'Please create an account or sign in to complete your order.'
+                          }
+                        });
+                      } else {
+                        navigate('/checkout');
+                      }
                     }}
                   >
-                    <span>Proceed to Checkout</span>
+                    <span>{isAuthenticated ? 'Proceed to Checkout' : 'Sign Up to Checkout'}</span>
                     <span className="summary-btn-arrow">→</span>
                   </button>
 
