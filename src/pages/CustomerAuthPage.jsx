@@ -105,6 +105,18 @@ export default function CustomerAuthPage({ defaultMode = 'login' }) {
           setLoading(false);
           return;
         }
+        const trimmedPhone = formData.phone.trim();
+        if (!trimmedPhone) {
+          setErrorMessage('Please enter your phone number');
+          setLoading(false);
+          return;
+        }
+        const phoneDigits = trimmedPhone.replace(/\D/g, '');
+        if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+          setErrorMessage('Please enter a valid phone number');
+          setLoading(false);
+          return;
+        }
         if (!formData.password || formData.password.length < 6) {
           setErrorMessage('Password must be at least 6 characters long');
           setLoading(false);
@@ -282,7 +294,7 @@ export default function CustomerAuthPage({ defaultMode = 'login' }) {
 
           {mode === 'register' && (
             <div className="form-group-customer">
-              <label htmlFor="reg-phone">Phone Number (Optional)</label>
+              <label htmlFor="reg-phone">Phone Number *</label>
               <div className="input-wrapper">
                 <span className="input-icon">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -296,6 +308,7 @@ export default function CustomerAuthPage({ defaultMode = 'login' }) {
                   placeholder="e.g. 0123456789 or +60123456789"
                   value={formData.phone}
                   onChange={handleChange}
+                  required
                 />
               </div>
             </div>
