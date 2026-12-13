@@ -70,8 +70,11 @@
   padding: 24px 0 16px;
   position: sticky;
   top: 0;
+  align-self: start;
   height: 100vh;
+  height: 100dvh;
   max-height: 100vh;
+  max-height: 100dvh;
   width: 240px;
   flex-shrink: 0;
   display: flex;

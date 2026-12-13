@@ -14,7 +14,7 @@
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .shell h1, .shell h2, .shell h3 {

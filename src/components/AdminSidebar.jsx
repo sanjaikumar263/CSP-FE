@@ -100,7 +100,7 @@ export default function AdminSidebar() {
             </svg>
             Orders &amp; COD
           </Link>
-          <Link to="/admin/products" className={isActive('/admin/products') || isActive('/admin/products/add') ? 'active' : ''} onClick={() => setOpen(false)}>
+          <Link to="/admin/products" className={pathname.startsWith('/admin/products') ? 'active' : ''} onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M4 8l8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>
             </svg>
