@@ -147,36 +147,56 @@ export default function ProductListPage() {
     if (modal?.type === 'single') {
       const targetId = modal.id;
       const targetProd = products.find(p => p.id === targetId);
+      let deletedOk = true;
       if (targetProd?._id) {
         try {
-          await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+          const res = await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
             method: 'DELETE',
             headers: authHeaders
           });
-          await deleteProductImages(targetProd);
+          if (res.ok) {
+            await deleteProductImages(targetProd);
+          } else {
+            deletedOk = false;
+          }
         } catch (e) {
           console.warn('API delete warning:', e);
+          deletedOk = false;
         }
       }
-      setProducts(ps => ps.filter(p => p.id !== targetId));
-      setSelected(s => { const n = new Set(s); n.delete(targetId); return n; });
+      if (deletedOk) {
+        setProducts(ps => ps.filter(p => p.id !== targetId));
+        setSelected(s => { const n = new Set(s); n.delete(targetId); return n; });
+      }
     } else {
+      const deletedIds = new Set();
       for (const targetId of selected) {
         const targetProd = products.find(p => p.id === targetId);
         if (targetProd?._id) {
           try {
-            await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
+            const res = await fetch(`${API_BASE_URL}/products/${targetProd._id}`, {
               method: 'DELETE',
               headers: authHeaders
             });
-            await deleteProductImages(targetProd);
+            if (res.ok) {
+              deletedIds.add(targetId);
+              await deleteProductImages(targetProd);
+            }
           } catch (e) {
             console.warn('API delete warning:', e);
           }
+        } else {
+          deletedIds.add(targetId);
         }
       }
-      setProducts(ps => ps.filter(p => !selected.has(p.id)));
-      setSelected(new Set());
+      if (deletedIds.size > 0) {
+        setProducts(ps => ps.filter(p => !deletedIds.has(p.id)));
+        setSelected(prev => {
+          const next = new Set(prev);
+          deletedIds.forEach(id => next.delete(id));
+          return next;
+        });
+      }
     }
     closeModal();
   };

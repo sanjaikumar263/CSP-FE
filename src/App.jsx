@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { CartProvider } from './context/CartContext';
 import { DialogProvider } from './context/DialogContext';
+import { ToastProvider } from './context/ToastContext';
 import CartDrawer from './components/CartDrawer';
 import ProtectedRoute from './components/ProtectedRoute';
 import Loader from './components/Loader';
@@ -31,8 +32,9 @@ const CustomerProfilePage = lazy(() => import('./pages/CustomerProfilePage'));
 
 export default function App() {
   return (
-    <AuthProvider>
-      <DialogProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <DialogProvider>
         <WishlistProvider>
           <CartProvider>
             <CartDrawer />
@@ -133,6 +135,7 @@ export default function App() {
           </CartProvider>
         </WishlistProvider>
       </DialogProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

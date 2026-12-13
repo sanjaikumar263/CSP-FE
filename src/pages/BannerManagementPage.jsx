@@ -216,11 +216,11 @@ export default function BannerManagementPage() {
         );
         setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        showAlert(data.message || 'Failed to upload cropped image');
+        setError(data.message || 'Failed to upload cropped image');
       }
     } catch (err) {
       console.error('Image upload error:', err);
-      showAlert('Error uploading cropped image to server');
+      setError('Error uploading cropped image to server');
     } finally {
       setCropperUploading(false);
     }
@@ -268,11 +268,11 @@ export default function BannerManagementPage() {
         setIsModalOpen(false);
         fetchBanners();
       } else {
-        showAlert(data.message || 'Failed to save banner');
+        setError(data.message || 'Failed to save banner');
       }
     } catch (err) {
       console.error('Error saving banner:', err);
-      showAlert('Failed to connect to server.');
+      setError('Failed to connect to server.');
     }
   };
 
@@ -291,7 +291,7 @@ export default function BannerManagementPage() {
       if (res.ok && data.success) {
         fetchBanners();
       } else {
-        showAlert(data.message || 'Failed to update status');
+        setError(data.message || 'Failed to update status');
       }
     } catch (err) {
       console.error('Toggle error:', err);
@@ -312,7 +312,7 @@ export default function BannerManagementPage() {
       if (res.ok && data.success) {
         fetchBanners();
       } else {
-        showAlert(data.message || 'Failed to delete banner');
+        setError(data.message || 'Failed to delete banner');
       }
     } catch (err) {
       console.error('Delete error:', err);
