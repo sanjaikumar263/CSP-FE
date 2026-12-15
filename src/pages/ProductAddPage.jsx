@@ -193,6 +193,7 @@ export default function ProductAddPage() {
   const [tags, setTags] = useState(['New Collection']);
   const [tagInput, setTagInput] = useState('');
   const [status, setStatus] = useState('published');
+  const [activePart, setActivePart] = useState('seller'); // 'seller' | 'size' | 'delivery'
   const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
   const [editingThumbId, setEditingThumbId] = useState(null);
 
@@ -208,6 +209,15 @@ export default function ProductAddPage() {
   const [salePrice, setSalePrice] = useState('');
   const [deliveryType, setDeliveryType] = useState('free'); // 'free' | 'paid'
   const [deliveryCharge, setDeliveryCharge] = useState('');
+  const [parcelWeight, setParcelWeight] = useState('1');
+  const [parcelLength, setParcelLength] = useState('20');
+  const [parcelWidth, setParcelWidth] = useState('15');
+  const [parcelHeight, setParcelHeight] = useState('10');
+  const [parcelNotes, setParcelNotes] = useState('Handle with care');
+  const [parcelItemCategory, setParcelItemCategory] = useState('02');
+  const [parcelHscode, setParcelHscode] = useState('');
+  // Per-size parcel overrides: { [sizeStr]: { weight, length, width, height } }
+  const [sizeParcelDetails, setSizeParcelDetails] = useState({});
   const [sku, setSku] = useState('');
   const [stockQuantity, setStockQuantity] = useState(0);
   const [gender, setGender] = useState('Women');
@@ -395,6 +405,30 @@ export default function ProductAddPage() {
                 ? String(p.deliveryCharge)
                 : ''
             );
+
+            const loadedParcel = p.parcelDetails || {};
+            setParcelWeight(loadedParcel.weight !== undefined && loadedParcel.weight !== null ? String(loadedParcel.weight) : '1');
+            setParcelLength(loadedParcel.length !== undefined && loadedParcel.length !== null ? String(loadedParcel.length) : '20');
+            setParcelWidth(loadedParcel.width !== undefined && loadedParcel.width !== null ? String(loadedParcel.width) : '15');
+            setParcelHeight(loadedParcel.height !== undefined && loadedParcel.height !== null ? String(loadedParcel.height) : '10');
+            setParcelNotes(loadedParcel.parcelNotes || 'Handle with care');
+            setParcelItemCategory(loadedParcel.itemCategoryDetails || '02');
+            setParcelHscode(loadedParcel.hscode || '');
+
+            const loadedSizeParcels = {};
+            if (Array.isArray(p.sizeParcelDetails)) {
+              p.sizeParcelDetails.forEach(sp => {
+                if (sp && sp.size) {
+                  loadedSizeParcels[sp.size] = {
+                    weight: sp.weight !== undefined && sp.weight !== null ? String(sp.weight) : '',
+                    length: sp.length !== undefined && sp.length !== null ? String(sp.length) : '',
+                    width: sp.width !== undefined && sp.width !== null ? String(sp.width) : '',
+                    height: sp.height !== undefined && sp.height !== null ? String(sp.height) : ''
+                  };
+                }
+              });
+            }
+            setSizeParcelDetails(loadedSizeParcels);
 
             setThumbs(builtThumbs);
           }
@@ -1004,15 +1038,22 @@ export default function ProductAddPage() {
     setToast({ show: false, msg: '', type: 'success' });
   };
 
+  const switchPart = (partKey) => {
+    setActivePart(partKey);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Submit Product to Backend
   const handleSubmitProduct = async (targetStatus = status) => {
     // 1. Validation for Published status
     if (targetStatus === 'published') {
       if (!name.trim()) {
+        setActivePart('seller');
         showToast('Please enter a product name before publishing', 'error', false);
         return;
       }
       if (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0) {
+        setActivePart('seller');
         showToast('Please enter a valid base price before publishing', 'error', false);
         return;
       }
@@ -1021,31 +1062,37 @@ export default function ProductAddPage() {
       for (const s of sizes) {
         const sp = sizePrices[s];
         if (sp?.price && (isNaN(parseFloat(sp.price)) || parseFloat(sp.price) <= 0)) {
+          setActivePart('size');
           showToast(`Please enter a valid regular price for size ${s}`, 'error', false);
           return;
         }
         if (sp?.salePrice && (isNaN(parseFloat(sp.salePrice)) || parseFloat(sp.salePrice) < 0)) {
+          setActivePart('size');
           showToast(`Sale price for size ${s} must be a valid positive number`, 'error', false);
           return;
         }
         if (sp?.salePrice && sp?.price && parseFloat(sp.salePrice) > parseFloat(sp.price)) {
+          setActivePart('size');
           showToast(`Sale price for size ${s} cannot be greater than its regular price`, 'error', false);
           return;
         }
       }
     } else if (targetStatus === 'draft') {
       if (price && (isNaN(parseFloat(price)) || parseFloat(price) < 0)) {
+        setActivePart('seller');
         showToast('Please enter a valid price for the draft', 'error', false);
         return;
       }
     }
 
     if (salePrice && (isNaN(parseFloat(salePrice)) || parseFloat(salePrice) < 0)) {
+      setActivePart('seller');
       showToast('Sale price must be a valid positive number', 'error', false);
       return;
     }
 
     if (salePrice && price && parseFloat(salePrice) > parseFloat(price)) {
+      setActivePart('seller');
       showToast('Sale price cannot be greater than the regular price', 'error', false);
       return;
     }
@@ -1053,6 +1100,7 @@ export default function ProductAddPage() {
     if (deliveryType === 'paid') {
       const parsedDelivery = parseFloat(deliveryCharge);
       if (!deliveryCharge || isNaN(parsedDelivery) || parsedDelivery <= 0) {
+        setActivePart('delivery');
         showToast('Please enter a valid delivery charge amount in RM (greater than 0)', 'error', false);
         return;
       }
@@ -1154,7 +1202,28 @@ export default function ProductAddPage() {
       variants: formattedVariants,
       sizeChart: sizeChart,
       deliveryType: deliveryType,
-      deliveryCharge: deliveryType === 'paid' ? Number(parseFloat(deliveryCharge).toFixed(2)) : 0
+      deliveryCharge: deliveryType === 'paid' ? Number(parseFloat(deliveryCharge).toFixed(2)) : 0,
+      parcelDetails: {
+        weight: parseFloat(parcelWeight) > 0 ? Number(parseFloat(parcelWeight).toFixed(2)) : 1,
+        length: parseFloat(parcelLength) > 0 ? Number(parseFloat(parcelLength).toFixed(2)) : 20,
+        width: parseFloat(parcelWidth) > 0 ? Number(parseFloat(parcelWidth).toFixed(2)) : 15,
+        height: parseFloat(parcelHeight) > 0 ? Number(parseFloat(parcelHeight).toFixed(2)) : 10,
+        parcelNotes: (parcelNotes || 'Handle with care').trim(),
+        itemCategoryDetails: (parcelItemCategory || '02').trim(),
+        hscode: (parcelHscode || '').trim()
+      },
+      sizeParcelDetails: sizes
+        .map(s => {
+          const sp = sizeParcelDetails[s] || {};
+          const toOptNum = (v) => (v !== undefined && v !== '' && parseFloat(v) > 0 ? Number(parseFloat(v).toFixed(2)) : null);
+          const w = toOptNum(sp.weight);
+          const l = toOptNum(sp.length);
+          const wd = toOptNum(sp.width);
+          const h = toOptNum(sp.height);
+          if (w === null && l === null && wd === null && h === null) return null;
+          return { size: s, weight: w, length: l, width: wd, height: h };
+        })
+        .filter(Boolean)
     };
 
     const url = isEditMode ? `${API_BASE_URL}/products/${id}` : `${API_BASE_URL}/products`;
@@ -1265,9 +1334,79 @@ export default function ProductAddPage() {
           </div>
         </div>
 
-        <div className="grid">
+        {/* 3-Part Stepper Navigation */}
+        <div className="part-stepper-bar" role="tablist" aria-label="Product form sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activePart === 'seller'}
+            className={`part-step-btn ${activePart === 'seller' ? 'active' : ''} ${name.trim() && price ? 'completed' : ''}`}
+            onClick={() => switchPart('seller')}
+          >
+            <span className="part-step-num">{name.trim() && price && activePart !== 'seller' ? '✓' : '1'}</span>
+            <span className="part-step-text">
+              <span className="part-step-title">Seller Part</span>
+              <span className="part-step-sub">Product Info, Photos, Price &amp; Category</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activePart === 'size'}
+            className={`part-step-btn ${activePart === 'size' ? 'active' : ''} ${variants.length > 0 ? 'completed' : ''}`}
+            onClick={() => switchPart('size')}
+          >
+            <span className="part-step-num">{variants.length > 0 && activePart !== 'size' ? '✓' : '2'}</span>
+            <span className="part-step-text">
+              <span className="part-step-title">
+                Size Part {sizes.length > 0 ? `(${sizes.length})` : ''}
+              </span>
+              <span className="part-step-sub">Colors, Sizes, Stock &amp; Size Chart</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activePart === 'delivery'}
+            className={`part-step-btn ${activePart === 'delivery' ? 'active' : ''}`}
+            onClick={() => switchPart('delivery')}
+          >
+            <span className="part-step-num">3</span>
+            <span className="part-step-text">
+              <span className="part-step-title">
+                Delivery Part ({deliveryType === 'paid' && deliveryCharge ? `RM ${deliveryCharge}` : 'Free'})
+              </span>
+              <span className="part-step-sub">Delivery Charges &amp; Pos Malaysia Parcel</span>
+            </span>
+          </button>
+        </div>
+
+        {/* Keep file inputs mounted across all parts so uploads work from any tab */}
+        <input
+          type="file" ref={fileInputRef} accept="image/*" multiple style={{ display: 'none' }}
+          onChange={e => { addThumbs(e.target.files); e.target.value = ''; }}
+        />
+        <input
+          type="file" ref={replaceFileInputRef} accept="image/*" style={{ display: 'none' }}
+          onChange={handleReplaceFileChange}
+        />
+        <input
+          type="file" ref={colorDirectInputRef} accept="image/*" multiple style={{ display: 'none' }}
+          onChange={e => {
+            if (directColorTarget) {
+              addThumbs(e.target.files, directColorTarget);
+            }
+            e.target.value = '';
+          }}
+        />
+
+        <div className="grid" style={activePart !== 'seller' ? { gridTemplateColumns: '1fr' } : undefined}>
           {/* Main Column */}
           <div>
+            {activePart === 'seller' && (
+              <>
             {/* General Info Panel */}
             <div className="panel">
               <h3>General Information</h3>
@@ -1367,29 +1506,6 @@ export default function ProductAddPage() {
                     : `Any photos dropped here will be linked to ${activeImageColorTab}.`}
                 </div>
               </div>
-
-              {/* Hidden file input for multi upload */}
-              <input
-                type="file" ref={fileInputRef} accept="image/*" multiple style={{ display: 'none' }}
-                onChange={e => { addThumbs(e.target.files); e.target.value = ''; }}
-              />
-
-              {/* Hidden file input for replacing single image */}
-              <input
-                type="file" ref={replaceFileInputRef} accept="image/*" style={{ display: 'none' }}
-                onChange={handleReplaceFileChange}
-              />
-
-              {/* Hidden file input for direct color button upload */}
-              <input
-                type="file" ref={colorDirectInputRef} accept="image/*" multiple style={{ display: 'none' }}
-                onChange={e => {
-                  if (directColorTarget) {
-                    addThumbs(e.target.files, directColorTarget);
-                  }
-                  e.target.value = '';
-                }}
-              />
 
               {/* Thumbnails Grid with Color Tag Selector on each image */}
               {displayedThumbs.length > 0 ? (
@@ -1574,7 +1690,11 @@ export default function ProductAddPage() {
                 </div>
               </div>
             </div>
+              </>
+            )}
 
+            {activePart === 'delivery' && (
+              <>
             {/* Delivery Charges Panel */}
             <div className="panel">
               <h3>Delivery Charges</h3>
@@ -1669,6 +1789,223 @@ export default function ProductAddPage() {
               )}
             </div>
 
+            {/* Parcel Details (Pos Malaysia Create Order API) */}
+            <div className="panel" style={{ borderTop: '3px solid #0A305D' }}>
+              <div className="panel-header-row">
+                <div>
+                  <h3>Parcel Details (Pos Malaysia)</h3>
+                  <div className="phint" style={{ marginBottom: 0 }}>
+                    Weight, dimensions, and shipping metadata sent in <code>parcel_details</code> when creating a Pos Malaysia consignment.
+                  </div>
+                </div>
+                <div className="combination-count-pill" style={{ background: '#EFF6FF', color: '#0A305D', borderColor: '#BFDBFE' }}>
+                  📦 Shipping Specs
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                  gap: '12px',
+                  marginTop: '14px'
+                }}
+              >
+                <div className="field">
+                  <label htmlFor="pparcelweight">Weight (kg) *</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    id="pparcelweight"
+                    value={parcelWeight}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) setParcelWeight(val);
+                    }}
+                    placeholder="1"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="pparcellength">Length (cm) *</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    id="pparcellength"
+                    value={parcelLength}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) setParcelLength(val);
+                    }}
+                    placeholder="20"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="pparcelwidth">Width (cm) *</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    id="pparcelwidth"
+                    value={parcelWidth}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) setParcelWidth(val);
+                    }}
+                    placeholder="15"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="pparcelheight">Height (cm) *</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    id="pparcelheight"
+                    value={parcelHeight}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) setParcelHeight(val);
+                    }}
+                    placeholder="10"
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '12px',
+                  marginTop: '12px'
+                }}
+              >
+                <div className="field">
+                  <label htmlFor="pparcelcategory">Item Category Code</label>
+                  <select
+                    id="pparcelcategory"
+                    className="cat-select"
+                    value={parcelItemCategory}
+                    onChange={e => setParcelItemCategory(e.target.value)}
+                  >
+                    <option value="02">02 — Apparel / Fashion / Textiles</option>
+                    <option value="01">01 — Documents</option>
+                    <option value="03">03 — Electronics</option>
+                    <option value="04">04 — Accessories / General</option>
+                    <option value="05">05 — Health &amp; Beauty</option>
+                    <option value="06">06 — Home &amp; Living</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="pparcelhscode">HS Code (Optional)</label>
+                  <input
+                    type="text"
+                    id="pparcelhscode"
+                    value={parcelHscode}
+                    onChange={e => setParcelHscode(e.target.value)}
+                    placeholder="Leave blank if domestic"
+                  />
+                </div>
+              </div>
+
+              <div className="field" style={{ marginTop: '12px' }}>
+                <label htmlFor="pparcelnotes">Parcel Notes</label>
+                <input
+                  type="text"
+                  id="pparcelnotes"
+                  maxLength={200}
+                  value={parcelNotes}
+                  onChange={e => setParcelNotes(e.target.value)}
+                  placeholder="Handle with care"
+                />
+              </div>
+
+              {sizes.length > 0 && (
+                <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0F172A', marginBottom: '4px' }}>
+                    Size-Specific Parcel Dimensions (Optional)
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#64748B', marginBottom: '10px' }}>
+                    Set different Weight, Length, Width, or Height for each size. Leave blank to inherit the default values above.
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                      <thead>
+                        <tr style={{ background: '#F8FAFC', textAlign: 'left', color: '#475569' }}>
+                          <th style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>Size</th>
+                          <th style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>Weight (kg)</th>
+                          <th style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>Length (cm)</th>
+                          <th style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>Width (cm)</th>
+                          <th style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>Height (cm)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sizes.map(sz => {
+                          const cur = sizeParcelDetails[sz] || { weight: '', length: '', width: '', height: '' };
+                          const updateField = (field, rawVal) => {
+                            if (rawVal === '' || /^\d*\.?\d*$/.test(rawVal)) {
+                              setSizeParcelDetails(prev => ({
+                                ...prev,
+                                [sz]: { ...(prev[sz] || {}), [field]: rawVal }
+                              }));
+                            }
+                          };
+                          return (
+                            <tr key={sz} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                              <td style={{ padding: '8px 10px', fontWeight: 700, color: '#0A305D', whiteSpace: 'nowrap' }}>
+                                {sz}
+                              </td>
+                              <td style={{ padding: '6px 8px' }}>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={cur.weight || ''}
+                                  onChange={e => updateField('weight', e.target.value)}
+                                  placeholder={parcelWeight || '1'}
+                                  style={{ width: '100%', minWidth: '72px', padding: '6px 8px', border: '1px solid #CBD5E1', borderRadius: '6px' }}
+                                />
+                              </td>
+                              <td style={{ padding: '6px 8px' }}>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={cur.length || ''}
+                                  onChange={e => updateField('length', e.target.value)}
+                                  placeholder={parcelLength || '20'}
+                                  style={{ width: '100%', minWidth: '72px', padding: '6px 8px', border: '1px solid #CBD5E1', borderRadius: '6px' }}
+                                />
+                              </td>
+                              <td style={{ padding: '6px 8px' }}>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={cur.width || ''}
+                                  onChange={e => updateField('width', e.target.value)}
+                                  placeholder={parcelWidth || '15'}
+                                  style={{ width: '100%', minWidth: '72px', padding: '6px 8px', border: '1px solid #CBD5E1', borderRadius: '6px' }}
+                                />
+                              </td>
+                              <td style={{ padding: '6px 8px' }}>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={cur.height || ''}
+                                  onChange={e => updateField('height', e.target.value)}
+                                  placeholder={parcelHeight || '10'}
+                                  style={{ width: '100%', minWidth: '72px', padding: '6px 8px', border: '1px solid #CBD5E1', borderRadius: '6px' }}
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+              </>
+            )}
+
+            {activePart === 'size' && (
+              <>
             {/* Colors, Sizes & Separate Stock Combinations Master Panel */}
             <div className="panel variants-master-panel">
               <div className="panel-header-row">
@@ -2249,9 +2586,12 @@ export default function ProductAddPage() {
                 />
               </div>
             </div>
+              </>
+            )}
           </div>
 
-          {/* Sidebar Column */}
+          {/* Sidebar Column (shown in Part 1: Seller Part) */}
+          {activePart === 'seller' && (
           <div>
             {/* Unified Clear Cascading Category Selector */}
             <div className="panel organize-panel">
@@ -2401,6 +2741,58 @@ export default function ProductAddPage() {
                 >Draft</button>
               </div>
             </div>
+          </div>
+          )}
+        </div>
+
+        {/* Bottom Part-by-Part Footer Navigation */}
+        <div className="part-footer-nav">
+          <div>
+            {activePart === 'size' && (
+              <button type="button" className="btn-outline" onClick={() => switchPart('seller')}>
+                ← Back: Seller Part
+              </button>
+            )}
+            {activePart === 'delivery' && (
+              <button type="button" className="btn-outline" onClick={() => switchPart('size')}>
+                ← Back: Size Part
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {activePart === 'seller' && (
+              <button type="button" className="btn-gold" onClick={() => switchPart('size')}>
+                Next: Size Part →
+              </button>
+            )}
+            {activePart === 'size' && (
+              <button type="button" className="btn-gold" onClick={() => switchPart('delivery')}>
+                Next: Delivery Part →
+              </button>
+            )}
+            {activePart === 'delivery' && (
+              <>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  disabled={isSubmitting}
+                  onClick={() => handleSubmitProduct('draft')}
+                >
+                  {isSubmitting ? 'Saving...' : 'Save as Draft'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-gold"
+                  disabled={isSubmitting}
+                  onClick={() => handleSubmitProduct('published')}
+                >
+                  {isSubmitting
+                    ? (isEditMode ? 'Updating...' : 'Publishing...')
+                    : (isEditMode ? 'Update Product' : 'Publish Product')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </main>
