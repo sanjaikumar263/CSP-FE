@@ -243,7 +243,7 @@ function PaymentBadge({ status }) {
     return (
       <span className="ao-badge ao-badge-soft tone-green">
         <Icon name="shield" size={14} />
-        COD Verified
+        COD Collected
       </span>
     );
   }
@@ -310,6 +310,8 @@ export default function AdminOrdersPage() {
   // Selection & modal
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [syncingOrderId, setSyncingOrderId] = useState(null);
+  const [revenuePeriod, setRevenuePeriod] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'YEAR' | 'CUSTOM'
   const [modalTab, setModalTab] = useState('details'); // details | dispatch | cancel
   const [cancelReason, setCancelReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -383,6 +385,35 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleSyncLiveTracking = async (targetOrder) => {
+    if (!targetOrder?._id || !token) return;
+    setSyncingOrderId(targetOrder._id);
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/courier/orders/${targetOrder._id}/sync-tracking`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify('Tracking Sync Failed', data.message || 'Could not sync tracking from Pos Malaysia.', true);
+        return;
+      }
+      if (data.order) {
+        setSelectedOrder((prev) => (prev && prev._id === data.order._id ? data.order : prev));
+        setOrders((prev) => prev.map((o) => (o._id === data.order._id ? data.order : o)));
+      }
+      fetchOrders();
+      notify('Pos Malaysia Tracking Synced', data.message || 'Latest tracking events loaded.');
+    } catch (err) {
+      notify('Tracking Sync Error', err.message || 'Network error syncing tracking.', true);
+    } finally {
+      setSyncingOrderId(null);
+    }
+  };
+
   useEffect(() => {
     fetchOrders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -409,7 +440,7 @@ export default function AdminOrdersPage() {
       .then((res) => {
         if (res?.accountNumber) setConfiguredAccountNumber(res.accountNumber);
       })
-      .catch(() => {});
+      .catch(() => { });
     fetchDbPickupAddresses();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -747,6 +778,40 @@ export default function AdminOrdersPage() {
   const itemCount = order ? (order.items || []).reduce((sum, i) => sum + (i.quantity || 0), 0) : 0;
   const liveUrl = order?.shipment?.trackingUrl || (tracking ? `/track-order?tracking=${tracking}` : '');
 
+  const displayedRevenue = (() => {
+    switch (revenuePeriod) {
+      case 'TODAY':
+        return stats.todayRevenue ?? 0;
+      case 'WEEK':
+        return stats.weekRevenue ?? 0;
+      case 'MONTH':
+        return stats.monthRevenue ?? 0;
+      case 'YEAR':
+        return stats.yearRevenue ?? 0;
+      case 'CUSTOM':
+        return stats.filteredRevenue ?? stats.totalRevenue ?? 0;
+      default:
+        return stats.totalRevenue ?? 0;
+    }
+  })();
+
+  const displayedRevenueLabel = (() => {
+    switch (revenuePeriod) {
+      case 'TODAY':
+        return 'Collected today';
+      case 'WEEK':
+        return 'Collected in last 7 days';
+      case 'MONTH':
+        return 'Collected this month';
+      case 'YEAR':
+        return 'Collected this year';
+      case 'CUSTOM':
+        return dateFrom || dateTo ? 'Collected in selected dates' : 'Paid & collected settlement';
+      default:
+        return 'All-time collected settlement';
+    }
+  })();
+
   return (
     <div className="admin-layout">
       <AdminSidebar />
@@ -788,18 +853,51 @@ export default function AdminOrdersPage() {
               <p className="ao-kpi-sub">All-time store orders</p>
             </button>
 
-            <button
-              type="button"
+            <div
+              role="button"
+              tabIndex={0}
               className={`ao-kpi tone-green ${paymentStatusFilter === 'Paid' ? 'is-active' : ''}`}
               onClick={() => applyKpiFilter({ order: 'ALL', payment: 'Paid' })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  applyKpiFilter({ order: 'ALL', payment: 'Paid' });
+                }
+              }}
+              style={{ cursor: 'pointer', textAlign: 'left' }}
             >
               <div className="ao-kpi-top">
                 <span className="ao-kpi-label">Collected Revenue</span>
-                <span className="ao-kpi-ico"><Icon name="shield" size={16} /></span>
+                <select
+                  value={revenuePeriod}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    setRevenuePeriod(e.target.value);
+                  }}
+                  aria-label="Filter collected revenue by period"
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '2px 6px',
+                    borderRadius: '6px',
+                    border: '1px solid #BBF7D0',
+                    background: '#FFFFFF',
+                    color: '#166534',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <option value="ALL">All Time</option>
+                  <option value="TODAY">Today</option>
+                  <option value="WEEK">Last 7 Days</option>
+                  <option value="MONTH">This Month</option>
+                  <option value="YEAR">This Year</option>
+                  {(dateFrom || dateTo) && <option value="CUSTOM">Selected Dates</option>}
+                </select>
               </div>
-              <p className="ao-kpi-value ao-mono">{money(stats.totalRevenue)}</p>
-              <p className="ao-kpi-sub">Paid &amp; verified settlement</p>
-            </button>
+              <p className="ao-kpi-value ao-mono">{money(displayedRevenue)}</p>
+              <p className="ao-kpi-sub">{displayedRevenueLabel}</p>
+            </div>
 
             <button
               type="button"
@@ -1164,6 +1262,17 @@ export default function AdminOrdersPage() {
                                     Live Track
                                     <Icon name="arrowUpRight" size={12} />
                                   </a>
+                                  <button
+                                    type="button"
+                                    className="ao-link-btn"
+                                    onClick={() => handleSyncLiveTracking(o)}
+                                    disabled={syncingOrderId === o._id || o.orderStatus === 'Cancelled'}
+                                    title="Check & sync live status from Pos Malaysia Track & Trace (v4)"
+                                    style={{ marginLeft: 8, fontSize: 11.5, fontWeight: 600 }}
+                                  >
+                                    <Icon name="refresh" size={11} className={syncingOrderId === o._id ? 'ao-spin' : ''} />
+                                    {syncingOrderId === o._id ? 'Checking...' : 'Check Status'}
+                                  </button>
                                   {o.shipment?.routingCode && (
                                     <span className="ao-muted ao-mono">{o.shipment.routingCode}</span>
                                   )}
@@ -1469,18 +1578,31 @@ export default function AdminOrdersPage() {
                         </div>
                       </div>
 
-                      {order.shipment?.consignmentPdf && (
-                        <a
-                          href={order.shipment.consignmentPdf}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ao-btn ao-btn-green ao-btn-lg"
-                          style={{ textDecoration: 'none' }}
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="ao-btn ao-btn-white ao-btn-lg"
+                          onClick={() => handleSyncLiveTracking(order)}
+                          disabled={syncingOrderId === order._id || isOrderCancelled}
+                          title="Fetch latest delivery status from Pos Malaysia Track & Trace (v4)"
                         >
-                          <Icon name="download" size={15} />
-                          Download Shipping Label (PDF)
-                        </a>
-                      )}
+                          <Icon name="refresh" size={14} className={syncingOrderId === order._id ? 'ao-spin' : ''} />
+                          {syncingOrderId === order._id ? 'Checking...' : 'Check Pos Malaysia Status'}
+                        </button>
+
+                        {order.shipment?.consignmentPdf && (
+                          <a
+                            href={order.shipment.consignmentPdf}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ao-btn ao-btn-green ao-btn-lg"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            <Icon name="download" size={15} />
+                            Download Shipping Label (PDF)
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <div className="ao-no-consignment">
@@ -1519,15 +1641,14 @@ export default function AdminOrdersPage() {
                       </div>
 
                       <div
-                        className={`ao-step ${
-                          pickupState === 'SCHEDULED'
-                            ? 'is-done'
-                            : pickupState === 'CANCELLED'
+                        className={`ao-step ${pickupState === 'SCHEDULED'
+                          ? 'is-done'
+                          : pickupState === 'CANCELLED'
                             ? 'is-cancelled'
                             : tracking
-                            ? 'is-active'
-                            : 'is-waiting'
-                        }`}
+                              ? 'is-active'
+                              : 'is-waiting'
+                          }`}
                       >
                         <span className="ao-step-dot">
                           {pickupState === 'SCHEDULED' ? (
@@ -1544,20 +1665,19 @@ export default function AdminOrdersPage() {
                             {pickupState === 'SCHEDULED'
                               ? order.shipment?.pickup?.pickupCode || 'Scheduled'
                               : pickupState === 'CANCELLED'
-                              ? 'Cancelled'
-                              : 'Ready to Book Van'}
+                                ? 'Cancelled'
+                                : 'Ready to Book Van'}
                           </p>
                         </div>
                       </div>
 
                       <div
-                        className={`ao-step ${
-                          isDelivered
-                            ? 'is-done'
-                            : pickupState === 'SCHEDULED' && ['Shipped', 'Out for Delivery'].includes(order.orderStatus)
+                        className={`ao-step ${isDelivered
+                          ? 'is-done'
+                          : pickupState === 'SCHEDULED' && ['Shipped', 'Out for Delivery'].includes(order.orderStatus)
                             ? 'is-active'
                             : 'is-waiting'
-                        }`}
+                          }`}
                       >
                         <span className="ao-step-dot">
                           {isDelivered ? <Icon name="check" size={15} /> : '3'}
@@ -1574,7 +1694,43 @@ export default function AdminOrdersPage() {
                     </div>
 
                     {/* Stage action box */}
-                    {pickupState === 'NOT_SCHEDULED' && (
+                    {isDelivered ? (
+                      <div className="ao-stage" style={{ background: '#F0FDF4', borderColor: '#BBF7D0' }}>
+                        <div className="ao-stage-text">
+                          <div className="ao-stage-title">
+                            <span className="ao-stage-dot" style={{ background: '#16A34A' }} />
+                            <h5 style={{ color: '#166534' }}>Stage 3: Parcel Delivered &amp; Completed</h5>
+                          </div>
+                          <p>
+                            Consignment <strong className="ao-mono">{tracking}</strong> has been successfully delivered
+                            by Pos Malaysia
+                            {order.shipment?.deliveredAt ? ` on ${formatDate(order.shipment.deliveredAt)}` : ''}.
+                          </p>
+                          {order.shipment?.pickup?.pickupCode && (
+                            <span className="ao-ref-tag ao-mono">
+                              Pickup Ref: {order.shipment.pickup.pickupCode}
+                            </span>
+                          )}
+                        </div>
+                        <span className="ao-badge tone-green" style={{ padding: '8px 14px', fontSize: '13px' }}>
+                          <Icon name="checkCircle" size={15} />
+                          Delivered
+                        </span>
+                      </div>
+                    ) : ['Shipped', 'Out for Delivery'].includes(order.orderStatus) ? (
+                      <div className="ao-stage tone-blue">
+                        <div className="ao-stage-text">
+                          <div className="ao-stage-title">
+                            <span className="ao-stage-dot blue" />
+                            <h5>Stage 3: Handed Over to Pos Malaysia ({getOrderStatusMeta(order.orderStatus).label})</h5>
+                          </div>
+                          <p>
+                            Consignment <strong className="ao-mono">{tracking}</strong> has already been collected by
+                            Pos Malaysia and is currently in transit. Pickup can no longer be cancelled.
+                          </p>
+                        </div>
+                      </div>
+                    ) : pickupState === 'NOT_SCHEDULED' ? (
                       <div className="ao-stage">
                         <div className="ao-stage-text">
                           <div className="ao-stage-title">
@@ -1605,17 +1761,15 @@ export default function AdminOrdersPage() {
                             !tracking
                               ? 'A consignment number is required first'
                               : isOrderCancelled
-                              ? 'Order is cancelled'
-                              : 'Book Pos Malaysia pickup'
+                                ? 'Order is cancelled'
+                                : 'Book Pos Malaysia pickup'
                           }
                         >
                           <Icon name="send" size={14} />
                           Schedule Pos Laju Pickup
                         </button>
                       </div>
-                    )}
-
-                    {pickupState === 'SCHEDULED' && (
+                    ) : pickupState === 'SCHEDULED' ? (
                       <div className="ao-stage tone-blue">
                         <div className="ao-stage-text">
                           <div className="ao-stage-title">
@@ -1647,7 +1801,7 @@ export default function AdminOrdersPage() {
                           Cancel Pickup
                         </button>
                       </div>
-                    )}
+                    ) : null}
 
                     {pickupState === 'CANCELLED' && (
                       <div className="ao-stage tone-rose">
@@ -2123,8 +2277,8 @@ export default function AdminOrdersPage() {
                   {pickupLoading
                     ? 'Transmitting to Pos Malaysia...'
                     : pickupModal.type === 'create'
-                    ? 'Schedule Pickup'
-                    : 'Cancel Pickup'}
+                      ? 'Schedule Pickup'
+                      : 'Cancel Pickup'}
                 </button>
               </div>
             </form>

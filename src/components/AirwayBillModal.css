@@ -429,6 +429,93 @@
   line-height: 1.3;
 }
 
+/* Screen Responsive Adjustments */
+@media screen and (max-width: 640px) {
+  .awb-modal-overlay {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .awb-modal-header {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .awb-printable-sheet {
+    padding: 14px;
+    margin: 10px;
+  }
+
+  .awb-top-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .awb-barcode-section {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .barcode-bars {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .awb-tracking-text {
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    word-break: break-all;
+  }
+
+  .awb-address-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sender-cell {
+    border-right: none;
+    border-bottom: 2px solid #000000;
+  }
+
+  .awb-parcel-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .meta-col:nth-child(2) {
+    border-right: none;
+  }
+
+  .meta-col:nth-child(1),
+  .meta-col:nth-child(2) {
+    border-bottom: 1px solid #000000;
+  }
+
+  .decl-row {
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 6px;
+  }
+
+  .decl-lbl {
+    min-width: 0;
+  }
+
+  .awb-footer-signatures {
+    grid-template-columns: 1fr;
+  }
+
+  .sig-box {
+    border-right: none;
+    border-bottom: 2px solid #000000;
+  }
+
+  .sig-box:last-child {
+    border-bottom: none;
+  }
+}
+
 /* Print Optimization */
 @media print {
   body * {

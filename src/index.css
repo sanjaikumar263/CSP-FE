@@ -1,9 +1,15 @@
 *{box-sizing:border-box; margin:0; padding:0;}
+html{
+  max-width:100%;
+  overflow-x:clip;
+}
 body{
   -webkit-font-smoothing:antialiased;
   font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color:#FAF6F0;
   color:#1C1917;
+  max-width:100%;
+  overflow-x:clip;
 }
 
 .container-inner {

@@ -492,7 +492,7 @@
 
 .collections-bullet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -972,7 +972,9 @@
   }
 
   .director-img {
-    height: 440px;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    max-height: 440px;
     object-position: center 6%;
   }
 

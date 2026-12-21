@@ -26,8 +26,11 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: 4px 12px;
+  line-height: 1.4;
 }
 
 /* Main Header */
@@ -72,6 +75,8 @@
   border: 1px solid rgba(10, 48, 93, 0.15);
   border-radius: 30px;
   padding: 4px 6px 4px 18px;
+  flex: 1 1 auto;
+  min-width: 0;
   width: 100%;
   max-width: 460px;
   transition: all 0.25s ease;
@@ -451,19 +456,75 @@
 }
 
 /* Responsive Styling */
-@media (max-width: 992px) {
+@media (max-width: 1120px) {
+  .header-inner {
+    gap: 16px;
+    padding: 0 18px;
+  }
+
+  .header-actions {
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .nav-inner {
+    padding: 0 18px;
+  }
+
   .nav-menu {
     gap: 18px;
   }
+
   .mega-menu-wrapper {
-    min-width: 580px;
+    min-width: min(620px, calc(100vw - 36px));
+    max-width: calc(100vw - 36px);
+  }
+}
+
+@media (max-width: 992px) {
+  .nav-menu {
+    gap: 14px;
+  }
+
+  .nav-menu li a {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .nav-contact-phone {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .mega-menu-wrapper {
+    min-width: min(560px, calc(100vw - 36px));
+    max-width: calc(100vw - 36px);
     padding: 18px;
+  }
+
+  .nav-item:nth-child(3) .mega-menu-wrapper {
+    left: -60px;
+  }
+
+  .nav-item:nth-child(4) .mega-menu-wrapper {
+    left: -100px;
   }
 }
 
 @media (max-width: 868px) {
+  .top-announce-bar {
+    padding: 7px 12px;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .top-announce-bar .announce-track-link {
+    margin-left: 0 !important;
+  }
+
   .main-header {
     padding: 12px 0;
+    z-index: 10000;
   }
 
   .header-inner {
@@ -551,14 +612,14 @@
   .secondary-nav {
     display: none;
     position: fixed;
-    top: 68px;
+    top: 64px;
     left: 0;
     right: 0;
     background: #0a305d !important;
     background-color: #0a305d !important;
     color: #ffffff !important;
     z-index: 9999;
-    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 68px);
     overflow-y: auto;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
     border-top: 1px solid rgba(255, 255, 255, 0.15);

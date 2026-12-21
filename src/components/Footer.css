@@ -39,7 +39,9 @@
 
 .footer-logo-img {
   max-height: 48px;
+  max-width: 100%;
   width: auto;
+  height: auto;
   display: block;
 }
 
@@ -245,8 +247,10 @@
 
 .payment-gateways {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px 10px;
 }
 
 .pay-badge {
@@ -261,18 +265,30 @@
 /* Media Queries for Footer */
 @media (max-width: 1100px) {
   .footer-top-grid {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
   }
 }
 
 @media (max-width: 768px) {
+  .site-footer {
+    padding: 48px 0 0;
+  }
+
+  .site-footer .container-inner {
+    padding: 0 16px;
+  }
+
   .footer-top-grid {
     grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 36px;
   }
 
   .footer-bottom-bar {
     flex-direction: column;
     gap: 12px;
     text-align: center;
+    padding: 18px 0;
   }
 }

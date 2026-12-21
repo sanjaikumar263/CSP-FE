@@ -4,7 +4,7 @@
 
 .wishlist-page-container {
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: #FAF8F5;
   color: var(--text-dark, #1C1917);
   font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
@@ -473,7 +473,7 @@
 
 @media (max-width: 768px) {
   .wishlist-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -488,8 +488,12 @@
   }
 
   .wishlist-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .wishlist-card {
+    min-width: 0;
   }
 
   .wishlist-card-info {

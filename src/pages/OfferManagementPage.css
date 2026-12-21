@@ -13,6 +13,7 @@
 
 .offer-mgmt-main {
   flex: 1;
+  min-width: 0;
   padding: 32px 40px 60px;
   max-width: 1400px;
   margin: 0 auto;
@@ -106,7 +107,7 @@
 
 .offers-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
   gap: 24px;
 }
 

@@ -13,6 +13,7 @@
 
 .store-mgmt-main {
   flex: 1;
+  min-width: 0;
   padding: 32px 40px 60px;
   max-width: 1300px;
   margin: 0 auto;
@@ -99,7 +100,7 @@
 
 .form-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -112,6 +113,7 @@
   flex-direction: column;
   gap: 8px;
   margin-bottom: 20px;
+  min-width: 0;
 }
 
 .form-field-wrapper label {
@@ -122,6 +124,9 @@
 
 .form-input-text,
 .form-textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: #F8FAFC;
   border: 1px solid #CBD5E1;
   border-radius: 8px;
@@ -416,13 +421,25 @@
 
 @media (max-width: 768px) {
   .store-mgmt-container .form-grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .store-mgmt-container .form-group-full {
     grid-column: span 1;
   }
   .store-mgmt-main {
-    padding: 68px 16px 40px;
+    padding: 68px 14px 40px;
+  }
+  .store-mgmt-header,
+  .store-form-card {
+    padding: 18px 14px;
+  }
+  .section-form-title {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .branches-section-wrapper,
+  .branch-admin-card {
+    padding: 14px;
   }
   .dynamic-section-header-bar {
     flex-direction: column;
@@ -431,6 +448,7 @@
   .dynamic-section-actions {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }
 
@@ -439,6 +457,7 @@
    ========================================================================== */
 .input-with-action-btn {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -509,16 +528,20 @@
 
 .branch-admin-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding-bottom: 12px;
   border-bottom: 1px solid #F1F5F9;
 }
 
 .branch-admin-title-wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
+  min-width: 0;
 }
 
 .branch-admin-num {
@@ -547,6 +570,7 @@
 
 .branch-admin-header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }

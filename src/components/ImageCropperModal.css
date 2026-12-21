@@ -527,15 +527,77 @@
   .cropper-workspace {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
+    overflow-y: auto;
   }
   
   .cropper-sidebar {
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    max-height: 260px;
+    max-height: none;
   }
   
   .cropper-modal-window {
     max-height: 96vh;
+    max-height: 96dvh;
+  }
+}
+
+@media (max-width: 600px) {
+  .cropper-modal-overlay {
+    padding: 8px;
+  }
+
+  .cropper-modal-header {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .cropper-title-area h3 {
+    font-size: 1rem;
+  }
+
+  .cropper-ratios-bar {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .ratio-btn {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+
+  .cropper-canvas-stage {
+    min-height: 220px;
+    max-height: 44vh;
+    padding: 12px;
+  }
+
+  .cropper-source-img {
+    max-height: 38vh;
+  }
+
+  .cropper-sidebar {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .cropper-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .footer-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .btn-cropper-cancel,
+  .btn-cropper-apply {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 12px;
+    font-size: 0.82rem;
   }
 }

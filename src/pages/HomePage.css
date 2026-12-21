@@ -23,7 +23,7 @@
 
 .home-page-container {
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg-cream);
   color: var(--text-dark);
   font-family: var(--font-sans);
@@ -1552,7 +1552,7 @@
   }
 
   .footer-top-grid {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -1694,8 +1694,41 @@
 
   /* Trending Products: 2 cards side by side on mobile */
   .products-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px 10px;
+  }
+
+  .lehenga-items-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+
+  .newsletter-card {
+    padding: 24px 16px;
+    gap: 16px;
+  }
+
+  .newsletter-form {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .newsletter-submit-btn {
+    width: 100%;
+  }
+
+  .special-offer-card {
+    min-height: 280px;
+  }
+
+  .offer-banner-content {
+    padding: 24px 16px;
+  }
+
+  .offer-cta-button {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 20px;
   }
 
   .product-card {
@@ -1775,11 +1808,11 @@
   }
 
   .circle-categories-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .heritage-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /* Service Highlights: 2 items side by side on mobile */
@@ -1789,7 +1822,7 @@
   }
 
   .service-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px 12px;
   }
 

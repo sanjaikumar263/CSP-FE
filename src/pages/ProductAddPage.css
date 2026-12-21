@@ -1750,7 +1750,16 @@ main {
     grid-template-columns: 1fr;
   }
   main {
-    padding: 16px 14px 80px;
+    padding: 68px 14px 80px;
+  }
+  .topbar {
+    padding: 16px;
+  }
+  .top-actions {
+    width: 100%;
+  }
+  .top-actions button {
+    flex: 1;
   }
   .two-col {
     grid-template-columns: 1fr;
