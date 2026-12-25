@@ -8,6 +8,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
 import { resolveMalaysiaPostcode, MALAYSIA_STATES } from '../services/sendParcelService';
+import { submitIPay88Form } from '../utils/ipay88Submit';
 import './CheckoutPage.css';
 
 export default function CheckoutPage() {
@@ -25,7 +26,8 @@ export default function CheckoutPage() {
     city: user?.defaultAddress?.city || '',
     state: user?.defaultAddress?.state || 'Selangor',
     notes: '',
-    paymentMethod: 'COD' // Cash on Delivery
+    paymentMethod: 'IPAY88',
+    paymentId: ''
   });
 
   // Sync user details if user logs in or profile changes
@@ -136,7 +138,9 @@ export default function CheckoutPage() {
           day: 'Days 4–5',
           date: `${day4.toLocaleDateString('en-MY', formatShort)} - ${day5.toLocaleDateString('en-MY', formatShort)}`,
           title: 'Doorstep Delivery',
-          subtitle: 'Delivered to your doorstep; Cash collected (COD)',
+          subtitle: formData.paymentMethod === 'IPAY88'
+            ? 'Delivered to your doorstep; Pre-paid online via iPay88'
+            : 'Delivered to your doorstep; Cash collected (COD)',
           icon: '🏡',
           status: 'destination'
         }
@@ -182,6 +186,10 @@ export default function CheckoutPage() {
       setFormError('Please enter your city/town.');
       return;
     }
+    if (formData.paymentMethod === 'IPAY88' && !formData.email.trim()) {
+      setFormError('Please enter your email address to receive your iPay88 online payment receipt.');
+      return;
+    }
 
     if (cart.length === 0) {
       setFormError('Your cart is empty. Please add items before placing an order.');
@@ -221,7 +229,8 @@ export default function CheckoutPage() {
           notes: formData.notes.trim()
         },
         items: orderItems,
-        paymentMethod: 'COD',
+        paymentMethod: formData.paymentMethod || 'COD',
+        paymentId: formData.paymentMethod === 'IPAY88' ? (formData.paymentId || '') : '',
         selectedShippingService: selectedServiceCode,
         idempotencyKey
       };
@@ -252,12 +261,12 @@ export default function CheckoutPage() {
       }
 
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to process Cash on Delivery order.');
+        throw new Error(data.message || 'Failed to process your order.');
       }
 
       const confirmedOrder = data.order;
 
-      // Save order in local storage for guest customer history
+      // Save order in local storage for customer history
       try {
         const storedOrders = JSON.parse(localStorage.getItem('csp_customer_orders') || '[]');
         storedOrders.unshift({
@@ -265,6 +274,7 @@ export default function CheckoutPage() {
           trackingNumber: confirmedOrder.shipment?.trackingNumber,
           placedAt: confirmedOrder.createdAt,
           totalAmount: confirmedOrder.totalAmount,
+          paymentMethod: confirmedOrder.paymentMethod,
           paymentStatus: confirmedOrder.paymentStatus,
           orderStatus: confirmedOrder.orderStatus,
           customer: confirmedOrder.customerDetails,
@@ -281,7 +291,13 @@ export default function CheckoutPage() {
         refreshCustomer();
       }
 
-      // Clear Cart on successful order creation
+      // If Online Payment (iPay88), submit hidden form to iPay88 OPSG gateway
+      if (data.requiresRedirect && data.payment) {
+        submitIPay88Form(data.payment);
+        return;
+      }
+
+      // Clear Cart on successful COD order creation
       clearCart();
       setOrderSuccess(confirmedOrder);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -679,7 +695,7 @@ export default function CheckoutPage() {
           <nav className="checkout-breadcrumb" aria-label="Breadcrumb">
             <Link to="/cart">Cart</Link>
             <span className="sep">›</span>
-            <span className="current">Shipping &amp; Cash on Delivery</span>
+            <span className="current">Shipping &amp; Secure Payment</span>
           </nav>
 
           <h1 className="checkout-page-title">Secure Checkout (Malaysia)</h1>
@@ -743,12 +759,15 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="form-group" style={{ marginTop: '12px' }}>
-                  <label>Email Address (For Order Tracking Receipt)</label>
+                  <label>
+                    Email Address {formData.paymentMethod === 'IPAY88' ? '(Required for iPay88 Receipt) *' : '(For Order Tracking Receipt)'}
+                  </label>
                   <input
                     type="email"
                     placeholder="customer@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required={formData.paymentMethod === 'IPAY88'}
                   />
                 </div>
               </div>
@@ -859,63 +878,147 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Section 3: Payment Method Selection */}
+              {/* Section 3: Payment Method Selection (Malaysian E-Commerce Accordion UI) */}
               <div className="checkout-card-section">
                 <div className="section-head">
                   <span className="step-num">3</span>
-                  <h2>Payment Method</h2>
+                  <div>
+                    <h2>Payment Method</h2>
+                    <p className="section-sub-caption">All transactions are secure and encrypted in Malaysian Ringgit (MYR).</p>
+                  </div>
                 </div>
 
-                <div className="payment-options-container">
-                  {/* Option 1: Cash on Delivery (ACTIVE) */}
-                  <div className="payment-method-card active-cod">
-                    <div className="payment-head-row">
-                      <input
-                        type="radio"
-                        id="pay-cod"
-                        name="paymentMethod"
-                        value="COD"
-                        checked={formData.paymentMethod === 'COD'}
-                        onChange={() => setFormData({ ...formData, paymentMethod: 'COD' })}
-                      />
-                      <label htmlFor="pay-cod" className="pay-title">
-                        💵 Cash on Delivery (COD)
-                        <span className="active-pill">ACTIVE</span>
-                      </label>
-                    </div>
-                    <div className="payment-body-desc">
-                      <p>
-                        Pay in cash directly to the courier delivery driver upon handover of your package at your doorstep in Malaysia. No upfront card payment required.
-                      </p>
-                      <div className="cod-highlight-box">
-                        <span>Total Payable on Delivery:</span>
-                        <strong>MYR {grandTotal.toFixed(2)}</strong>
+                <div className="my-payment-accordion" role="radiogroup" aria-label="Payment Method">
+                  {/* Option 1: iPay88 Malaysia Hosted Gateway (FPX / DuitNow / Cards / e-Wallets) */}
+                  <div
+                    className={`my-pay-item ${formData.paymentMethod === 'IPAY88' ? 'is-selected' : ''}`}
+                    onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'IPAY88', paymentId: '' }))}
+                  >
+                    <div className="my-pay-header">
+                      <div className="my-pay-radio-label">
+                        <input
+                          type="radio"
+                          id="pay-online"
+                          name="paymentMethod"
+                          value="IPAY88"
+                          checked={formData.paymentMethod === 'IPAY88'}
+                          onChange={() => setFormData(prev => ({ ...prev, paymentMethod: 'IPAY88', paymentId: '' }))}
+                        />
+                        <label htmlFor="pay-online" className="my-pay-title">
+                          <span>Online Banking (FPX), Cards &amp; e-Wallet</span>
+                          <span className="my-pay-sub">via iPay88 Malaysia</span>
+                        </label>
+                      </div>
+
+                      {/* Recognizable Malaysian Payment Logos Strip */}
+                      <div className="my-pay-logos" aria-hidden="true">
+                        <span className="my-brand-logo brand-fpx">FPX</span>
+                        <span className="my-brand-logo brand-duitnow">DuitNow</span>
+                        <span className="my-brand-logo brand-visa">VISA</span>
+                        <span className="my-brand-logo brand-mc">
+                          <i className="mc-c1" />
+                          <i className="mc-c2" />
+                        </span>
+                        <span className="my-brand-logo brand-tng">TnG</span>
+                        <span className="my-brand-more">+12</span>
                       </div>
                     </div>
+
+                    {formData.paymentMethod === 'IPAY88' && (
+                      <div className="my-pay-panel" onClick={(e) => e.stopPropagation()}>
+                        {/* Standard Malaysian Hosted Gateway Redirect Notice */}
+                        <div className="my-gateway-redirect-box">
+                          <div className="redirect-window-icon" aria-hidden="true">
+                            <svg width="46" height="36" viewBox="0 0 46 36" fill="none">
+                              <rect x="1" y="1" width="44" height="34" rx="5" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1.5" />
+                              <path d="M1 8.5H45" stroke="#CBD5E1" strokeWidth="1.5" />
+                              <circle cx="5.5" cy="4.8" r="1.3" fill="#94A3B8" />
+                              <circle cx="9.5" cy="4.8" r="1.3" fill="#94A3B8" />
+                              <circle cx="13.5" cy="4.8" r="1.3" fill="#94A3B8" />
+                              <path d="M18 21.5H28M28 21.5L24.2 17.8M28 21.5L24.2 25.2" stroke="#0A305D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                          <p>
+                            After clicking <strong>&ldquo;Pay Now&rdquo;</strong>, you will be redirected to <strong>iPay88 Malaysia</strong> to choose your preferred bank, card, or e-wallet and complete your purchase securely.
+                          </p>
+                        </div>
+
+                        {/* Categorized Malaysian Channels Preview */}
+                        <div className="my-channels-grid">
+                          <div className="my-channel-group">
+                            <span className="my-channel-heading">FPX Online Banking</span>
+                            <div className="my-channel-pills">
+                              <span className="my-chip bank-maybank">Maybank2u</span>
+                              <span className="my-chip bank-cimb">CIMB Clicks</span>
+                              <span className="my-chip">Public Bank</span>
+                              <span className="my-chip">RHB Now</span>
+                              <span className="my-chip">Hong Leong</span>
+                              <span className="my-chip">Bank Islam</span>
+                              <span className="my-chip muted">+ All FPX Banks</span>
+                            </div>
+                          </div>
+
+                          <div className="my-channel-group">
+                            <span className="my-channel-heading">Cards, QR &amp; e-Wallets</span>
+                            <div className="my-channel-pills">
+                              <span className="my-chip chip-visa">Visa / Mastercard</span>
+                              <span className="my-chip chip-duitnow">DuitNow QR</span>
+                              <span className="my-chip chip-tng">Touch &apos;n Go</span>
+                              <span className="my-chip chip-grab">GrabPay</span>
+                              <span className="my-chip chip-shopee">ShopeePay</span>
+                              <span className="my-chip chip-boost">Boost</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="my-pay-security-foot">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          <span>256-bit SSL Encrypted • Official iPay88 (M) Sdn Bhd Payment Switching Gateway</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Option 2: Online Banking / FPX / Cards (COMING SOON) */}
-                  <div className="payment-method-card disabled-option">
-                    <div className="payment-head-row">
-                      <input type="radio" id="pay-online" name="paymentMethod" disabled />
-                      <label htmlFor="pay-online" className="pay-title muted">
-                        💳 Online Banking (FPX) / Cards / E-Wallet
-                        <span className="coming-soon-pill">COMING SOON</span>
-                      </label>
-                    </div>
-                    <div className="payment-body-desc">
-                      <p className="text-muted">
-                        Online payment gateway (FPX, Maybank2u, CIMB Clicks, Touch 'n Go, DuitNow QR, Visa/Mastercard) will be available in the upcoming update.
-                      </p>
-                      <div className="bank-icons-row">
-                        <span className="bank-tag">FPX</span>
-                        <span className="bank-tag">Maybank2u</span>
-                        <span className="bank-tag">CIMB</span>
-                        <span className="bank-tag">Touch 'n Go</span>
-                        <span className="bank-tag">DuitNow</span>
-                        <span className="bank-tag">Visa / MC</span>
+                  {/* Option 2: Cash on Delivery (COD) */}
+                  <div
+                    className={`my-pay-item ${formData.paymentMethod === 'COD' ? 'is-selected is-cod' : ''}`}
+                    onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'COD', paymentId: '' }))}
+                  >
+                    <div className="my-pay-header">
+                      <div className="my-pay-radio-label">
+                        <input
+                          type="radio"
+                          id="pay-cod"
+                          name="paymentMethod"
+                          value="COD"
+                          checked={formData.paymentMethod === 'COD'}
+                          onChange={() => setFormData(prev => ({ ...prev, paymentMethod: 'COD', paymentId: '' }))}
+                        />
+                        <label htmlFor="pay-cod" className="my-pay-title">
+                          <span>Cash on Delivery (COD)</span>
+                          <span className="my-pay-sub">Pay cash upon doorstep parcel handover</span>
+                        </label>
+                      </div>
+
+                      <div className="my-pay-logos" aria-hidden="true">
+                        <span className="my-brand-logo brand-poslaju">POS LAJU COD</span>
                       </div>
                     </div>
+
+                    {formData.paymentMethod === 'COD' && (
+                      <div className="my-pay-panel cod-panel" onClick={(e) => e.stopPropagation()}>
+                        <p className="cod-panel-text">
+                          Pay in cash directly to the <strong>Pos Laju Malaysia</strong> delivery courier when your package arrives at your doorstep. Please prepare exact change if possible.
+                        </p>
+                        <div className="cod-highlight-box">
+                          <span>Amount Payable to Courier on Delivery:</span>
+                          <strong>MYR {grandTotal.toFixed(2)}</strong>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -940,10 +1043,18 @@ export default function CheckoutPage() {
                 disabled={submitting}
               >
                 {submitting ? (
-                  <span>Securing Order &amp; Generating Consignment...</span>
+                  <span>
+                    {formData.paymentMethod === 'IPAY88'
+                      ? 'Redirecting to iPay88 Secure Payment Gateway...'
+                      : 'Securing Order & Generating Consignment...'}
+                  </span>
                 ) : (
                   <>
-                    <span>Place Order • Cash on Delivery (MYR {grandTotal.toFixed(2)})</span>
+                    <span>
+                      {formData.paymentMethod === 'IPAY88'
+                        ? `Pay Now • MYR ${grandTotal.toFixed(2)}`
+                        : `Place COD Order • MYR ${grandTotal.toFixed(2)}`}
+                    </span>
                     <span className="btn-arrow">→</span>
                   </>
                 )}
@@ -1023,7 +1134,7 @@ export default function CheckoutPage() {
                   )}
 
                   <div className="calc-row grand-total-row">
-                    <span>Grand Total (COD):</span>
+                    <span>Grand Total ({formData.paymentMethod === 'IPAY88' ? 'iPay88 Online' : 'COD'}):</span>
                     <span className="grand-amount">RM {grandTotal.toFixed(2)}</span>
                   </div>
                 </div>
@@ -1039,8 +1150,12 @@ export default function CheckoutPage() {
                     <span>Fast &amp; Reliable Doorstep Delivery</span>
                   </div>
                   <div className="trust-perk">
-                    <span className="perk-icon">💵</span>
-                    <span>Pay Cash on Delivery Directly to Courier</span>
+                    <span className="perk-icon">{formData.paymentMethod === 'IPAY88' ? '🔒' : '💵'}</span>
+                    <span>
+                      {formData.paymentMethod === 'IPAY88'
+                        ? 'Encrypted Payment Protected by iPay88 Malaysia'
+                        : 'Pay Cash on Delivery Directly to Courier'}
+                    </span>
                   </div>
                 </div>
               </div>
