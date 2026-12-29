@@ -1,0 +1,169 @@
+.payment-result-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #fdfbf7;
+}
+
+.payment-result-main {
+  flex: 1;
+  padding: 40px 20px 80px;
+}
+
+.payment-result-card {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  padding: 40px 36px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  text-align: center;
+}
+
+.pr-icon-circle {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.pr-icon-circle.paid {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.pr-icon-circle.failed {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.pr-icon-circle.pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.pr-eyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+
+.pr-eyebrow.paid { color: #16a34a; }
+.pr-eyebrow.failed { color: #dc2626; }
+.pr-eyebrow.pending { color: #d97706; }
+
+.pr-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 28px;
+  color: #0a305d;
+  margin: 0 0 10px;
+}
+
+.pr-subtitle {
+  font-size: 14.5px;
+  color: #475569;
+  max-width: 580px;
+  margin: 0 auto 24px;
+  line-height: 1.55;
+}
+
+.pr-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.pr-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.pr-chip strong {
+  color: #0a305d;
+  margin-left: 4px;
+}
+
+.pr-error-alert {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  margin: 0 auto 24px;
+  max-width: 560px;
+}
+
+.pr-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: all 0.18s ease;
+}
+
+.pr-btn.primary {
+  background: #0a305d;
+  color: #ffffff;
+}
+
+.pr-btn.primary:hover:not(:disabled) {
+  background: #072244;
+}
+
+.pr-btn.secondary {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.pr-btn.secondary:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.pr-btn.whatsapp {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.pr-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .payment-result-card {
+    padding: 26px 18px;
+  }
+  .pr-title {
+    font-size: 23px;
+  }
+}

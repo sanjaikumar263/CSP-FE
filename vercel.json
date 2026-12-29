@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/payments/:path*",
+      "destination": "https://api.chennaisilkpalace.com/api/payments/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

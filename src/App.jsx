@@ -25,6 +25,7 @@ const OfferManagementPage = lazy(() => import('./pages/OfferManagementPage'));
 const StoreInfoManagementPage = lazy(() => import('./pages/StoreInfoManagementPage'));
 const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
 const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage'));
 const CustomerAuthPage = lazy(() => import('./pages/CustomerAuthPage'));
@@ -47,6 +48,7 @@ export default function App() {
                 <Route path="/wishlist" element={<WishlistPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/payment/result" element={<PaymentResultPage />} />
                 <Route path="/track-order" element={<OrderTrackingPage />} />
                 <Route path="/my-orders" element={<MyOrdersPage />} />
                 <Route path="/orders" element={<MyOrdersPage />} />

@@ -238,12 +238,21 @@ function OrderStatusBadge({ status }) {
   );
 }
 
-function PaymentBadge({ status }) {
+function PaymentBadge({ status, method }) {
+  const isOnline = String(method || 'COD').toUpperCase() !== 'COD';
   if (status === 'Paid') {
     return (
       <span className="ao-badge ao-badge-soft tone-green">
         <Icon name="shield" size={14} />
-        COD Collected
+        {isOnline ? 'Paid (iPay88)' : 'COD Collected'}
+      </span>
+    );
+  }
+  if (status === 'Failed') {
+    return (
+      <span className="ao-badge ao-badge-soft tone-rose">
+        <Icon name="alert" size={14} />
+        {isOnline ? 'iPay88 Failed' : 'Payment Failed'}
       </span>
     );
   }
@@ -251,7 +260,7 @@ function PaymentBadge({ status }) {
     return (
       <span className="ao-badge ao-badge-soft tone-amber">
         <Icon name="clock" size={14} />
-        Pending COD
+        {isOnline ? 'Pending iPay88' : 'Pending COD'}
       </span>
     );
   }
@@ -1173,7 +1182,9 @@ export default function AdminOrdersPage() {
                                 <Icon name={copiedKey === `id-${o._id}` ? 'check' : 'copy'} size={12} />
                               </button>
                             </div>
-                            <span className="ao-sub-line">Pos Laju COD</span>
+                            <span className="ao-sub-line">
+                              {String(o.paymentMethod || 'COD').toUpperCase() === 'COD' ? 'Pos Laju COD' : 'Pos Laju • iPay88'}
+                            </span>
                           </td>
 
                           <td className="ao-nowrap">
@@ -1230,7 +1241,7 @@ export default function AdminOrdersPage() {
                           </td>
 
                           <td className="ao-text-center ao-nowrap">
-                            <PaymentBadge status={o.paymentStatus} />
+                            <PaymentBadge status={o.paymentStatus} method={o.paymentMethod} />
                           </td>
 
                           <td className="ao-text-center ao-nowrap">
@@ -1358,7 +1369,7 @@ export default function AdminOrdersPage() {
                       Copy ID
                     </button>
                     <OrderStatusBadge status={order.orderStatus} />
-                    <PaymentBadge status={order.paymentStatus} />
+                    <PaymentBadge status={order.paymentStatus} method={order.paymentMethod} />
                   </div>
                 </div>
                 <button type="button" className="ao-icon-btn" onClick={closeOrderModal} aria-label="Close">
@@ -1546,8 +1557,16 @@ export default function AdminOrdersPage() {
                       </div>
                       <div className="ao-summary-total">
                         <div>
-                          <strong>Total Amount (COD)</strong>
-                          <span className="ao-cod-chip">Collect on Delivery</span>
+                          <strong>
+                            Total Amount ({String(order.paymentMethod || 'COD').toUpperCase() === 'COD' ? 'COD' : 'iPay88'})
+                          </strong>
+                          <span className="ao-cod-chip">
+                            {String(order.paymentMethod || 'COD').toUpperCase() === 'COD'
+                              ? 'Collect on Delivery'
+                              : order.paymentStatus === 'Paid'
+                              ? `Paid Online${order.paymentDetails?.transactionId ? ` • ${order.paymentDetails.transactionId}` : ''}`
+                              : `iPay88 (${order.paymentStatus})`}
+                          </span>
                         </div>
                         <span className="ao-grand ao-mono">{money(order.totalAmount)}</span>
                       </div>

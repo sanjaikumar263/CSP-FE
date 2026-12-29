@@ -6,6 +6,7 @@ import SafeImage from '../components/SafeImage';
 import placeholderSvg from '../assets/placeholder.svg';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
+import { submitIPay88Form } from '../utils/ipay88Submit';
 import './MyOrdersPage.css';
 
 export default function MyOrdersPage() {
@@ -19,6 +20,30 @@ export default function MyOrdersPage() {
 
   // Selected Order for Details Modal
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [retryingOrderNo, setRetryingOrderNo] = useState('');
+
+  const handleRetryOnlinePayment = async (orderNo) => {
+    if (!orderNo) return;
+    setRetryingOrderNo(orderNo);
+    setErrorMsg('');
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/payments/ipay88/retry/${encodeURIComponent(orderNo)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.payment) {
+        throw new Error(data.message || 'Unable to initiate iPay88 payment retry.');
+      }
+      submitIPay88Form(data.payment);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to retry online payment.');
+      setRetryingOrderNo('');
+    }
+  };
 
   // Guest Lookup State
   const [lookupForm, setLookupForm] = useState({
@@ -241,7 +266,9 @@ export default function MyOrdersPage() {
                           </div>
 
                           <div className="top-col">
-                            <span className="col-lbl">TOTAL (COD)</span>
+                            <span className="col-lbl">
+                              TOTAL ({String(order.paymentMethod || 'COD').toUpperCase() === 'COD' ? 'COD' : 'iPay88'})
+                            </span>
                             <strong className="order-total-val">MYR {grandTotal}</strong>
                           </div>
 
@@ -250,7 +277,13 @@ export default function MyOrdersPage() {
                               {order.orderStatus || 'Pending'}
                             </span>
                             <span className={`pay-pill ${(order.paymentStatus || '').toLowerCase()}`}>
-                              {order.paymentStatus === 'Paid' ? '✓ Paid' : '💵 Pay on Delivery'}
+                              {order.paymentStatus === 'Paid'
+                                ? '✓ Paid'
+                                : String(order.paymentMethod || 'COD').toUpperCase() === 'COD'
+                                ? '💵 Pay on Delivery'
+                                : order.paymentStatus === 'Failed'
+                                ? '❌ Payment Failed'
+                                : '⏳ Payment Pending'}
                             </span>
                           </div>
                         </div>
@@ -305,6 +338,19 @@ export default function MyOrdersPage() {
                           >
                             View Order Details
                           </button>
+
+                          {String(order.paymentMethod || 'COD').toUpperCase() !== 'COD' &&
+                            order.paymentStatus !== 'Paid' &&
+                            order.orderStatus !== 'Cancelled' && (
+                              <button
+                                type="button"
+                                className="track-order-btn"
+                                onClick={() => handleRetryOnlinePayment(order.orderNumber || order.orderId)}
+                                disabled={retryingOrderNo === (order.orderNumber || order.orderId)}
+                              >
+                                {retryingOrderNo === (order.orderNumber || order.orderId) ? 'Redirecting...' : 'Pay Now (iPay88)'}
+                              </button>
+                            )}
 
                           {trackingNo && (
                             <Link to={`/track-order?tracking=${trackingNo}`} className="track-order-btn">
@@ -476,12 +522,20 @@ export default function MyOrdersPage() {
                 </div>
                 <div className="status-item">
                   <span>Payment Method:</span>
-                  <strong>💵 Cash on Delivery (COD)</strong>
+                  <strong>
+                    {String(selectedOrder.paymentMethod || 'COD').toUpperCase() === 'COD'
+                      ? '💵 Cash on Delivery (COD)'
+                      : '💳 Online Payment (iPay88)'}
+                  </strong>
                 </div>
                 <div className="status-item">
                   <span>Payment Status:</span>
                   <strong className={`pay-tag ${String(selectedOrder.paymentStatus).toLowerCase()}`}>
-                    {selectedOrder.paymentStatus === 'Paid' ? '✓ Paid / Collected' : '⏳ Payable on Delivery'}
+                    {selectedOrder.paymentStatus === 'Paid'
+                      ? '✓ Paid'
+                      : String(selectedOrder.paymentMethod || 'COD').toUpperCase() === 'COD'
+                      ? '⏳ Payable on Delivery'
+                      : `⏳ ${selectedOrder.paymentStatus || 'Pending'}`}
                   </strong>
                 </div>
               </div>
@@ -526,11 +580,21 @@ export default function MyOrdersPage() {
                 <div className="info-card">
                   <h4>Payment Information</h4>
                   <div className="cod-modal-highlight">
-                    <span>Total Due on Delivery:</span>
+                    <span>
+                      {String(selectedOrder.paymentMethod || 'COD').toUpperCase() === 'COD'
+                        ? 'Total Due on Delivery:'
+                        : selectedOrder.paymentStatus === 'Paid'
+                        ? 'Total Paid Online:'
+                        : 'Order Amount:'}
+                    </span>
                     <strong>MYR {Number(selectedOrder.totalAmount || selectedOrder.grandTotal || 0).toFixed(2)}</strong>
                   </div>
                   <p className="cod-modal-tip">
-                    Please prepare the exact cash amount for the Pos Laju dispatch rider upon delivery of your parcel.
+                    {String(selectedOrder.paymentMethod || 'COD').toUpperCase() === 'COD'
+                      ? 'Please prepare the exact cash amount for the Pos Laju dispatch rider upon delivery of your parcel.'
+                      : selectedOrder.paymentStatus === 'Paid'
+                      ? `Paid securely via iPay88${selectedOrder.paymentDetails?.transactionId ? ` (Ref: ${selectedOrder.paymentDetails.transactionId})` : ''}. No cash collection on delivery.`
+                      : 'Online payment has not been completed yet. You can retry payment from your order card.'}
                   </p>
                 </div>
               </div>
@@ -577,7 +641,9 @@ export default function MyOrdersPage() {
                     </span>
                   </div>
                   <div className="calc-line grand-line">
-                    <strong>Total (COD):</strong>
+                    <strong>
+                      Total ({String(selectedOrder.paymentMethod || 'COD').toUpperCase() === 'COD' ? 'COD' : 'iPay88'}):
+                    </strong>
                     <strong>MYR {Number(selectedOrder.totalAmount || selectedOrder.grandTotal || 0).toFixed(2)}</strong>
                   </div>
                 </div>
