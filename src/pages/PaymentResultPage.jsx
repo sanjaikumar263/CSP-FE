@@ -23,10 +23,27 @@ export default function PaymentResultPage() {
   const messageParam = (searchParams.get('message') || '').trim();
 
   const [order, setOrder] = useState(null);
+  const [storeWhatsapp, setStoreWhatsapp] = useState('');
   const [loading, setLoading] = useState(Boolean(orderNumber));
   const [retrying, setRetrying] = useState(false);
   const [requerying, setRequerying] = useState(false);
   const [actionError, setActionError] = useState('');
+
+  // Load dynamic store contact (WhatsApp) from StoreInfo API
+  useEffect(() => {
+    let ignore = false;
+    fetch(`${API_BASE_URL}/store-info`)
+      .then(r => r.json())
+      .then(res => {
+        const rawWa = res?.data?.whatsapp || res?.whatsapp || import.meta.env.VITE_WHATSAPP_NUMBER || '';
+        const digits = String(rawWa).replace(/\D/g, '');
+        if (!ignore && digits) setStoreWhatsapp(digits);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const effectiveStatus = (() => {
     if (order?.paymentStatus === 'Paid') return 'paid';
@@ -146,6 +163,7 @@ export default function PaymentResultPage() {
 
   const trackingNo = order?.shipment?.trackingNumber || '';
   const transactionId = order?.paymentDetails?.transactionId || transIdParam || '';
+  const currencyCode = order?.currency || '';
   const grandAmount = Number(order?.totalAmount || 0).toFixed(2);
   const subAmount = Number(order?.subtotal || 0).toFixed(2);
   const shipAmount = Number(order?.shippingFee || 0).toFixed(2);
@@ -224,7 +242,7 @@ export default function PaymentResultPage() {
                   )}
                   {order && (
                     <div className="pr-chip">
-                      Amount: <strong>MYR {grandAmount}</strong>
+                      Amount: <strong>{currencyCode} {grandAmount}</strong>
                     </div>
                   )}
                 </div>
@@ -239,12 +257,12 @@ export default function PaymentResultPage() {
                   <div className="pr-error-alert">{actionError}</div>
                 )}
 
-                {/* Pos Laju Tracking Banner when Paid */}
+                {/* Courier Tracking Banner when Paid */}
                 {effectiveStatus === 'paid' && trackingNo && (
                   <div className="pos-tracking-alert-box">
                     <div className="pos-badge-col">
-                      <span className="pos-tag">POS LAJU</span>
-                      <span className="carrier-sub">EXPRESS</span>
+                      <span className="pos-tag">{order?.shipment?.provider || 'COURIER'}</span>
+                      <span className="carrier-sub">{order?.shipment?.serviceName || ''}</span>
                     </div>
                     <div className="tracking-num-col">
                       <span className="lbl">Consignment / Tracking Number:</span>
@@ -298,8 +316,8 @@ export default function PaymentResultPage() {
                           </span>
                           <p style={{ margin: '6px 0 0', color: '#334155' }}>
                             {effectiveStatus === 'paid'
-                              ? `MYR ${grandAmount} has been paid online. No cash collection is required upon parcel delivery.`
-                              : `Order total MYR ${grandAmount} is unpaid. Retry online payment below to confirm dispatch.`}
+                              ? `${currencyCode} ${grandAmount} has been paid online. No cash collection is required upon parcel delivery.`
+                              : `Order total ${currencyCode} ${grandAmount} is unpaid. Retry online payment below to confirm dispatch.`}
                           </p>
                         </div>
                       </div>
@@ -324,7 +342,7 @@ export default function PaymentResultPage() {
                               </span>
                             </div>
                             <div className="receipt-item-price">
-                              MYR {Number(item.subtotal || item.unitPrice * item.quantity).toFixed(2)}
+                              {currencyCode} {Number(item.subtotal || item.unitPrice * item.quantity).toFixed(2)}
                             </div>
                           </div>
                         ))}
@@ -333,15 +351,15 @@ export default function PaymentResultPage() {
                       <div className="receipt-totals-bar">
                         <div className="total-line">
                           <span>Subtotal:</span>
-                          <span>MYR {subAmount}</span>
+                          <span>{currencyCode} {subAmount}</span>
                         </div>
                         <div className="total-line">
                           <span>Shipping:</span>
-                          <span>{Number(shipAmount) === 0 ? 'FREE' : `MYR ${shipAmount}`}</span>
+                          <span>{Number(shipAmount) === 0 ? 'FREE' : `${currencyCode} ${shipAmount}`}</span>
                         </div>
                         <div className="total-line grand-total-line">
-                          <strong>{effectiveStatus === 'paid' ? 'Total Paid (MYR):' : 'Order Total (MYR):'}</strong>
-                          <strong>MYR {grandAmount}</strong>
+                          <strong>{effectiveStatus === 'paid' ? `Total Paid (${currencyCode}):` : `Order Total (${currencyCode}):`}</strong>
+                          <strong>{currencyCode} {grandAmount}</strong>
                         </div>
                       </div>
                     </div>
@@ -386,14 +404,16 @@ export default function PaymentResultPage() {
                     Continue Shopping
                   </Link>
 
-                  <a
-                    href={`https://wa.me/60123456789?text=${encodeURIComponent(`Hi Chennai Silk Palace, I need assistance with my order ${orderNumber || ''}.`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pr-btn whatsapp"
-                  >
-                    WhatsApp Support
-                  </a>
+                  {storeWhatsapp && (
+                    <a
+                      href={`https://wa.me/${storeWhatsapp}?text=${encodeURIComponent(`Hello, I need assistance regarding Order ${orderNumber || ''}.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pr-btn whatsapp"
+                    >
+                      WhatsApp Support
+                    </a>
+                  )}
                 </div>
               </>
             )}

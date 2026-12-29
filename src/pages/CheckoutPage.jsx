@@ -920,7 +920,6 @@ export default function CheckoutPage() {
                           <i className="mc-c2" />
                         </span>
                         <span className="my-brand-logo brand-tng">TnG</span>
-                        <span className="my-brand-more">+12</span>
                       </div>
                     </div>
 
